@@ -1,216 +1,175 @@
-// HK Open 2027 — Supabase 2-Way Cloud Sync Plugin (Table: ffa2027_logs)
 (function () {
+  "use strict";
+
   const SUPABASE_URL = "https://yqjffpugztnigrjsxsut.supabase.co";
-  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxamZmcHVnenRuaWdyanN4c3V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjgxNTAsImV4cCI6MjExNDIwNDE1MH0.9d7JROQazc_G1wN7vUsj5NByoC0VklUpz8j62nWt3So";
-  const TABLE_NAME = "ffa2027_logs";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxamZmcHVnenRuaWdyanN4c3V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjgxNTAsImV4cCI6MjExNDIwNDE1MH0.9d7JROQazc_G1wN7vUsj5NByoC0VklUpz8j62nWt3So";
+  const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/ffa2027_logs`;
 
-  const SYNCED_KEYS_SET = "ffa2027_sb_synced_keys";
-  const PENDING_DELETES_SET = "ffa2027_sb_pending_deletes";
-
-  const SYNC_TEXT = {
-    en: {
-      statusSyncing: "Syncing with FFA2027 database...",
-      statusReady: "Connected (FFA2027) • Last sync: {time}",
-      statusPushed: "Synced! +{pushed} added, {total} total{delNote}.",
-      statusDelPart: " ({del} deleted)",
-      statusError: "Sync paused (check SQL table or internet)."
-    },
-    fi: {
-      statusSyncing: "Synkronoidaan FFA2027-tietokantaan...",
-      statusReady: "Yhdistetty (FFA2027) • Viimeisin: {time}",
-      statusPushed: "Synkronoitu! +{pushed} lisätty, {total} yhteensä{delNote}.",
-      statusDelPart: " ({del} poistettu)",
-      statusError: "Synkronointi viivästyi (tarkista yhteys tai taulu)."
-    }
-  };
+  const PENDING_DEL_KEY = "ff_pending_deletes_v1";
+  const KNOWN_CLOUD_KEY = "ff_known_cloud_keys_v1";
 
   let isSyncing = false;
 
-  function getEndpoint() {
-    return `${SUPABASE_URL}/rest/v1/${TABLE_NAME}`;
+  function getHeaders(extra) {
+    return Object.assign(
+      {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json"
+      },
+      extra || {}
+    );
   }
 
-  function getHeaders(extra = {}) {
+  function loadJsonSet(key) {
+    try {
+      const arr = JSON.parse(localStorage.getItem(key) || "[]");
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveJsonSet(key, setObj) {
+    localStorage.setItem(key, JSON.stringify(Array.from(setObj)));
+  }
+
+  function toDbRow(entry) {
     return {
-      "apikey": SUPABASE_KEY,
-      "Authorization": `Bearer ${SUPABASE_KEY}`,
-      "Content-Type": "application/json",
-      ...extra
+      entry_key: entry.entryKey,
+      uid: entry.uid || Date.now(),
+      timestamp: entry.timestamp,
+      spot_id: entry.spotId || null,
+      zone: entry.zone || null,
+      spot_en: entry.spotEn || null,
+      spot_fi: entry.spotFi || null,
+      gps_fix: entry.gpsFix || null,
+      water_temp: Number(entry.waterTemp),
+      fish_len: Number(entry.fishLen || 0),
+      clarity_en: entry.clarityEn || null,
+      clarity_fi: entry.clarityFi || null,
+      depth: entry.depth || null,
+      lure: entry.lure || null,
+      color: entry.color || null,
+      notes: entry.notes || null,
+      weather: entry.weather || null
     };
   }
 
-  function entryKey(e) {
-    return `${e.uid}_${e.timestamp}`;
-  }
-
-  function getStoredSet(storageKey) {
-    try { return new Set(JSON.parse(localStorage.getItem(storageKey) || "[]")); }
-    catch (e) { return new Set(); }
-  }
-
-  function saveStoredSet(storageKey, setObj) {
-    localStorage.setItem(storageKey, JSON.stringify(Array.from(setObj)));
-  }
-
-  window.queueSupabaseDelete = function (keysToQueue) {
-    if (!keysToQueue || !keysToQueue.length) return;
-    const pending = getStoredSet(PENDING_DELETES_SET);
-    const known = getStoredSet(SYNCED_KEYS_SET);
-    keysToQueue.forEach(k => {
-      pending.add(k);
-      known.delete(k);
-    });
-    saveStoredSet(PENDING_DELETES_SET, pending);
-    saveStoredSet(SYNCED_KEYS_SET, known);
-    window.syncWithSupabase(false);
-  };
-
-  function toDbRow(e) {
+  function fromDbRow(row) {
     return {
-      entry_key: entryKey(e),
-      uid: Number(e.uid) || Date.now(),
-      timestamp: e.timestamp,
-      spot_id: String(e.spotId || "1"),
-      zone: String(e.zone || "A"),
-      spot_en: String(e.spotEn || ""),
-      spot_fi: String(e.spotFi || ""),
-      gps_fix: e.gpsFix || null,
-      water_temp: Number(e.waterTemp) || 0,
-      fish_len: parseInt(e.fishLen, 10) || 0,
-      clarity_en: String(e.clarityEn || ""),
-      clarity_fi: String(e.clarityFi || ""),
-      depth: String(e.depth || ""),
-      lure: String(e.lure || ""),
-      color: String(e.color || ""),
-      notes: String(e.notes || ""),
-      weather: e.weather || null
+      entryKey: row.entry_key,
+      uid: row.uid,
+      timestamp: row.timestamp,
+      spotId: row.spot_id,
+      zone: row.zone,
+      spotEn: row.spot_en,
+      spotFi: row.spot_fi,
+      gpsFix: row.gps_fix,
+      waterTemp: row.water_temp,
+      fishLen: row.fish_len || 0,
+      clarityEn: row.clarity_en,
+      clarityFi: row.clarity_fi,
+      depth: row.depth || "",
+      lure: row.lure || "",
+      color: row.color || "",
+      notes: row.notes || "",
+      weather: row.weather || null
     };
   }
 
-  function fromDbRow(r) {
-    return {
-      uid: Number(r.uid) || Date.now(),
-      timestamp: r.timestamp,
-      spotId: String(r.spot_id || "1"),
-      zone: String(r.zone || "A"),
-      spotEn: String(r.spot_en || ""),
-      spotFi: String(r.spot_fi || ""),
-      gpsFix: r.gps_fix || null,
-      waterTemp: Number(r.water_temp) || 0,
-      fishLen: parseInt(r.fish_len, 10) || 0,
-      clarityEn: String(r.clarity_en || ""),
-      clarityFi: String(r.clarity_fi || ""),
-      depth: String(r.depth || ""),
-      lure: String(r.lure || ""),
-      color: String(r.color || ""),
-      notes: String(r.notes || ""),
-      weather: r.weather || null
-    };
+  async function queueDelete(entryKey) {
+    const pending = loadJsonSet(PENDING_DEL_KEY);
+    pending.add(entryKey);
+    saveJsonSet(PENDING_DEL_KEY, pending);
+    await syncNow();
   }
 
-  window.syncWithSupabase = async function (manual = false) {
-    if (isSyncing || !window.HK27) return;
+  async function syncNow() {
+    if (isSyncing || !window.FishingFriend) return;
     isSyncing = true;
 
-    const lang = window.HK27.getLang() || "en";
-    const t = SYNC_TEXT[lang] || SYNC_TEXT.en;
-    const statusEl = document.getElementById("csStatus");
-    if (statusEl) statusEl.textContent = t.statusSyncing;
-
-    const endpoint = getEndpoint();
+    const lang = window.FishingFriend.getLang();
+    window.FishingFriend.setSyncStatus(lang === "fi" ? "Synkronoidaan Supabasen kanssa..." : "Syncing with Supabase...");
 
     try {
-      const localEntries = window.HK27.getEntries();
-      const knownSynced = getStoredSet(SYNCED_KEYS_SET);
-      const pendingDeletes = getStoredSet(PENDING_DELETES_SET);
-
-      let deletedOnServerCount = 0;
-      if (pendingDeletes.size > 0) {
-        const keysArr = Array.from(pendingDeletes);
-        for (const k of keysArr) {
-          const delRes = await fetch(`${endpoint}?entry_key=eq.${encodeURIComponent(k)}`, {
-            method: "DELETE",
-            headers: getHeaders()
-          });
-          if (!delRes.ok) throw new Error("DELETE failed");
-          deletedOnServerCount++;
-        }
-        localStorage.removeItem(PENDING_DELETES_SET);
-      }
-
-      const brandNewLocal = localEntries.filter(e => {
-        const k = entryKey(e);
-        return !knownSynced.has(k) && !pendingDeletes.has(k);
-      });
-
-      let pushedCount = 0;
-      if (brandNewLocal.length > 0) {
-        const rowsToInsert = brandNewLocal.map(toDbRow);
-        const postRes = await fetch(`${endpoint}?on_conflict=entry_key`, {
-          method: "POST",
-          headers: getHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
-          body: JSON.stringify(rowsToInsert)
+      // 1. Push any queued deletions first
+      const pendingDeletes = loadJsonSet(PENDING_DEL_KEY);
+      for (const delKey of Array.from(pendingDeletes)) {
+        const delRes = await fetch(`${TABLE_ENDPOINT}?entry_key=eq.${encodeURIComponent(delKey)}`, {
+          method: "DELETE",
+          headers: getHeaders()
         });
-        if (!postRes.ok) throw new Error("POST failed");
-        pushedCount = brandNewLocal.length;
+        if (delRes.ok) {
+          pendingDeletes.delete(delKey);
+        }
       }
+      saveJsonSet(PENDING_DEL_KEY, pendingDeletes);
 
-      const getRes = await fetch(`${endpoint}?select=*&order=timestamp.desc`, {
+      // 2. Fetch all current cloud rows
+      const getRes = await fetch(`${TABLE_ENDPOINT}?select=*&order=timestamp.desc`, {
         method: "GET",
         headers: getHeaders()
       });
-      if (!getRes.ok) throw new Error("GET failed");
-      const dbRows = await getRes.json();
-
-      if (Array.isArray(dbRows)) {
-        const currentPending = getStoredSet(PENDING_DELETES_SET);
-        const cloudEntries = dbRows
-          .map(fromDbRow)
-          .filter(e => !currentPending.has(entryKey(e)));
-        const cloudKeys = new Set(cloudEntries.map(entryKey));
-
-        let deletedFromCloudCount = 0;
-        localEntries.forEach(e => {
-          const k = entryKey(e);
-          if (knownSynced.has(k) && !cloudKeys.has(k)) {
-            deletedFromCloudCount++;
-          }
-        });
-
-        const stillUnsyncedOffline = localEntries.filter(e => {
-          const k = entryKey(e);
-          return !knownSynced.has(k) && !cloudKeys.has(k) && !currentPending.has(k);
-        });
-
-        const combined = [...cloudEntries, ...stillUnsyncedOffline]
-          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-        saveStoredSet(SYNCED_KEYS_SET, cloudKeys);
-        localStorage.setItem(window.HK27.STORAGE_KEY, JSON.stringify(combined));
-
-        if (typeof renderEntries === "function") renderEntries();
-        window.HK27.renderAdvisor();
-
-        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        if (statusEl) statusEl.textContent = t.statusReady.replace("{time}", nowStr);
-        if (manual && typeof showToast === "function") {
-          const totalDel = deletedOnServerCount + deletedFromCloudCount;
-          const delNote = totalDel > 0 ? t.statusDelPart.replace("{del}", totalDel) : "";
-          showToast(
-            t.statusPushed
-              .replace("{pushed}", pushedCount)
-              .replace("{total}", cloudEntries.length)
-              .replace("{delNote}", delNote)
-          );
-        }
+      if (!getRes.ok) {
+        const errTxt = await getRes.text();
+        throw new Error(`HTTP ${getRes.status}: ${errTxt.slice(0, 80)}`);
       }
+      const cloudRows = await getRes.json();
+      const cloudMap = new Map();
+      cloudRows.forEach((r) => cloudMap.set(r.entry_key, fromDbRow(r)));
+
+      const previouslyKnown = loadJsonSet(KNOWN_CLOUD_KEY);
+      const localLogs = window.FishingFriend.getLogs();
+      const localMap = new Map();
+      localLogs.forEach((l) => localMap.set(l.entryKey, l));
+
+      // 3. Find local entries not yet in cloud (and not deleted remotely)
+      const toUpload = [];
+      localMap.forEach((entry, key) => {
+        if (!cloudMap.has(key) && !previouslyKnown.has(key) && !pendingDeletes.has(key)) {
+          toUpload.push(toDbRow(entry));
+        }
+      });
+
+      if (toUpload.length > 0) {
+        const postRes = await fetch(TABLE_ENDPOINT, {
+          method: "POST",
+          headers: getHeaders({ Prefer: "resolution=merge-duplicates" }),
+          body: JSON.stringify(toUpload)
+        });
+        if (!postRes.ok) {
+          const errTxt = await postRes.text();
+          throw new Error(`Upload HTTP ${postRes.status}: ${errTxt.slice(0, 80)}`);
+        }
+        toUpload.forEach((row) => cloudMap.set(row.entry_key, fromDbRow(row)));
+      }
+
+      // 4. Merge cloud state back to local (respecting remote deletions)
+      const merged = Array.from(cloudMap.values()).sort((a, b) => (b.uid || 0) - (a.uid || 0));
+      const newKnown = new Set(merged.map((m) => m.entryKey));
+      saveJsonSet(KNOWN_CLOUD_KEY, newKnown);
+      window.FishingFriend.setLogs(merged);
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      window.FishingFriend.setSyncStatus(
+        lang === "fi"
+          ? `✅ Synkronoitu (${merged.length} kirjausta) • klo ${timeStr}`
+          : `✅ Synced (${merged.length} logs) • ${timeStr}`
+      );
     } catch (err) {
-      if (statusEl) statusEl.textContent = t.statusError;
-      if (manual && typeof showToast === "function") showToast(t.statusError);
+      window.FishingFriend.setSyncStatus(
+        lang === "fi"
+          ? `⚠️ Offline / Virhe: ${err.message}`
+          : `⚠️ Offline / Error: ${err.message}`
+      );
     } finally {
       isSyncing = false;
     }
-  };
+  }
 
-  window.syncWithSupabase(false);
+  window.FFCloud = {
+    syncNow,
+    queueDelete
+  };
 })();

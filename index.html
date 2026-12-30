@@ -3,666 +3,955 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HK Open 2027 — Kingluoto Scout & Spot Advisor</title>
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Fishing Friend — Kingluoto HK27</title>
   <style>
     :root {
       --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #0b1322;
+      --card: #1e293b;
+      --card-alt: #273549;
+      --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #0ea5e9;
+      --accent: #38bdf8;
       --accent-dark: #0284c7;
-      --green: #10b981;
+      --green: #22c55e;
       --amber: #f59e0b;
       --red: #ef4444;
-      --border: #334155;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 48px; }
-    .wrap { max-width: 540px; margin: 0 auto; }
-
-    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-    h1 { font-size: 18px; margin: 0 0 3px 0; color: #fff; }
-    .sub { font-size: 12px; color: var(--muted); }
-    .lang-toggle { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
-    .lang-btn { background: transparent; color: var(--muted); border: none; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .lang-btn.active { background: var(--accent); color: #fff; }
-
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.15s; }
-    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px; }
-    .card h2 { font-size: 14px; margin: 0 0 11px 0; color: #e2e8f0; text-transform: uppercase; letter-spacing: 0.4px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field { margin-bottom: 11px; }
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-    select, input, textarea { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; font-size: 15px; outline: none; }
-    select:focus, input:focus, textarea:focus { border-color: var(--accent); }
-    textarea { resize: vertical; min-height: 58px; }
-
-    .row-inline { display: flex; gap: 8px; align-items: center; }
-    .btn-mini { background: #334155; color: #fff; border: none; border-radius: 10px; padding: 11px 12px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-    .btn-mini:active { opacity: 0.85; }
-    .gps-badge { font-size: 11px; color: var(--green); margin-top: 4px; min-height: 15px; }
-
-    .wx-strip { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 11px; font-size: 12px; }
-    .wx-info { color: #cbd5e1; line-height: 1.35; }
-    .wx-info strong { color: #fff; }
-
-    .btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 2px; }
-    .btn-primary:active { background: var(--accent-dark); }
-
-    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .count-pill { background: var(--surface-2); border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .btn-group { display: flex; gap: 6px; }
-    .btn-sec { background: #334155; color: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-
-    .entry { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; margin-bottom: 9px; }
-    .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
-    .entry-spot { font-weight: 700; font-size: 14px; color: #fff; }
-    .entry-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
-    .entry-meta { font-size: 13px; color: #cbd5e1; margin-bottom: 4px; }
-    .entry-wx { font-size: 11px; color: #7dd3fc; margin-bottom: 4px; }
-    .entry-notes { font-size: 12px; color: var(--muted); font-style: italic; }
-    .entry-del { background: none; border: none; color: #f87171; font-size: 12px; cursor: pointer; padding: 2px 0; margin-top: 4px; }
-
-    .cond-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .cond-tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 8px; text-align: center; }
-    .cond-tile .c-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 2px; }
-    .cond-tile .c-val { font-size: 14px; font-weight: 800; color: #fff; display: block; }
-    .cond-tile .c-sub { font-size: 10px; color: #7dd3fc; display: block; margin-top: 2px; }
-
-    .regime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .regime-btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: left; cursor: pointer; color: #cbd5e1; }
-    .regime-btn strong { display: block; font-size: 12px; color: #fff; margin-bottom: 2px; }
-    .regime-btn span { display: block; font-size: 10px; color: var(--muted); }
-    .regime-btn.active { border-color: var(--accent); background: rgba(14, 165, 233, 0.16); }
-    .regime-desc { background: var(--surface-2); border-left: 3px solid var(--accent); padding: 9px 11px; border-radius: 8px; font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
-
-    .hint { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.45; margin-top: 10px; }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--green); color: #052e16; font-weight: 700; padding: 10px 18px; border-radius: 999px; font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99; }
-    .toast.show { opacity: 1; }
-    .hidden { display: none !important; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0 0 84px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .brand p {
+      margin: 2px 0 0 0;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .lang-toggle {
+      display: flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .lang-toggle button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-toggle button.active {
+      background: var(--accent-dark);
+      color: #fff;
+    }
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin: 0 0 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    select, input, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .spot-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 12px;
+    }
+    .spot-row select {
+      margin-bottom: 0;
+      flex: 1;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary {
+      background: var(--accent-dark);
+      color: #fff;
+      width: 100%;
+      font-size: 1rem;
+      padding: 13px;
+    }
+    .btn-secondary {
+      background: var(--card-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 0.78rem;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .wx-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .wx-item span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .wx-item strong {
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+    .regime-badge {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .regime-cold {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+    }
+    .regime-trans {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .regime-warm {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .status-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 1.1em;
+    }
+    .log-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+    .log-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .log-spot {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+    .log-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .log-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .tag {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      color: var(--text);
+    }
+    .tag-fish {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      font-weight: 700;
+    }
+    .log-notes {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      font-style: italic;
+    }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.98);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    }
+    nav.bottom-nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    nav.bottom-nav button.active {
+      background: var(--card);
+      color: var(--accent);
+    }
+    .view { display: none; }
+    .view.active { display: block; }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1 id="hdrTitle">HK Open 2027 — Kingluoto Scout</h1>
-      <div class="sub" id="hdrSub">3.0 NM Base (60°20.52'N, 21°56.25'E) • FFA2027 Live Cloud</div>
-    </div>
-    <div class="lang-toggle">
-      <button type="button" class="lang-btn active" id="btnEn" onclick="setLang('en')">EN</button>
-      <button type="button" class="lang-btn" id="btnFi" onclick="setLang('fi')">FI</button>
-    </div>
-  </header>
 
-  <div class="tabs">
-    <button type="button" class="tab-btn active" id="tabLog" onclick="switchTab('log')">📝 Scout Log</button>
-    <button type="button" class="tab-btn" id="tabAdv" onclick="switchTab('advisor')">🧭 Spot Advisor</button>
+<header>
+  <div class="brand">
+    <h1 id="appTitle">Fishing Friend — Kingluoto</h1>
+    <p id="appSub">HK Open 2027 • FFA2027 Cloud Sync</p>
   </div>
+  <div class="lang-toggle">
+    <button type="button" id="btnEn" class="active">EN</button>
+    <button type="button" id="btnFi">FI</button>
+  </div>
+</header>
 
-  <!-- TAB 1: SCOUT LOG -->
-  <div id="viewLog">
+<main>
+  <!-- TAB 1: LOG -->
+  <section id="viewLog" class="view active">
     <div class="card">
-      <h2 id="secNew">New Spot / Catch Log</h2>
+      <div class="card-title">
+        <span id="lblNewEntry">New Field Entry</span>
+        <button type="button" id="btnRefreshWx" class="btn btn-secondary btn-small">↻ Weather</button>
+      </div>
 
       <div class="wx-strip">
-        <div class="wx-info" id="wxBanner">Loading Kingluoto weather...</div>
-        <button type="button" class="btn-mini" id="btnRefreshWx" onclick="fetchWeather(true)">↻</button>
+        <div class="wx-item"><span id="lblWxAir">Air</span><strong id="wxAir">--°C</strong></div>
+        <div class="wx-item"><span id="lblWxWind">Wind</span><strong id="wxWind">-- m/s</strong></div>
+        <div class="wx-item"><span id="lblWxCloud">Cloud</span><strong id="wxCloud">--%</strong></div>
+        <div class="wx-item"><span id="lblWxPress">Press</span><strong id="wxPress">-- hPa</strong></div>
       </div>
 
-      <div class="field">
-        <label id="lblSpot" for="spot">Waypoint / Spot</label>
-        <div class="row-inline">
-          <select id="spot"></select>
-          <button type="button" class="btn-mini" id="btnGps" onclick="detectNearestSpot()">📍 GPS</button>
-        </div>
-        <div class="gps-badge" id="gpsStatus"></div>
+      <label for="spotSelect" id="lblSpot">Waypoint / Spot</label>
+      <div class="spot-row">
+        <select id="spotSelect"></select>
+        <button type="button" id="btnGps" class="btn btn-secondary btn-small">📍 GPS</button>
+      </div>
+      <div id="gpsStatus" class="status-line" style="margin-top:-6px;margin-bottom:10px;"></div>
+
+      <div id="customSpotWrap" style="display:none;">
+        <label for="customSpotName" id="lblCustomSpot">Custom Spot Name</label>
+        <input type="text" id="customSpotName" placeholder="e.g. North Reed Point" />
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label id="lblTemp" for="waterTemp">Surface Temp (°C) *</label>
-          <input type="number" id="waterTemp" step="0.1" min="0" max="30" placeholder="e.g. 11.4" inputmode="decimal" />
+      <div class="row">
+        <div>
+          <label for="waterTemp" id="lblWaterTemp">Water Temp (°C) *</label>
+          <input type="number" id="waterTemp" step="0.1" inputmode="decimal" placeholder="12.4" />
         </div>
-        <div class="field">
-          <label id="lblFish" for="fishLen">Pike Length (cm)</label>
-          <input type="number" id="fishLen" step="1" min="0" max="150" placeholder="0 = none" inputmode="numeric" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label id="lblClarity" for="clarity">Water Clarity</label>
-          <select id="clarity"></select>
-        </div>
-        <div class="field">
-          <label id="lblDepth" for="depth">Depth (m)</label>
-          <input type="text" id="depth" placeholder="e.g. 2.5m" />
+        <div>
+          <label for="fishLen" id="lblFishLen">Pike Length (cm)</label>
+          <input type="number" id="fishLen" step="1" inputmode="numeric" placeholder="0 = none" />
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="field">
-          <label id="lblLure" for="lure">Lure / Profile</label>
-          <input type="text" id="lure" placeholder="e.g. 22cm shad" />
+      <div id="regimeBanner" class="regime-badge"></div>
+
+      <div class="row">
+        <div>
+          <label for="claritySelect" id="lblClarity">Water Clarity</label>
+          <select id="claritySelect"></select>
         </div>
-        <div class="field">
-          <label id="lblColor" for="color">Color</label>
-          <input type="text" id="color" placeholder="e.g. Motor oil" />
+        <div>
+          <label for="depthInput" id="lblDepth">Depth (m)</label>
+          <input type="text" id="depthInput" placeholder="2.5 - 4.0" />
         </div>
       </div>
 
-      <div class="field">
-        <label id="lblNotes" for="notes">Structure & Conditions Notes</label>
-        <textarea id="notes" placeholder="Wind direction, baitfish on sonar, weed edge..."></textarea>
+      <div class="row">
+        <div>
+          <label for="lureInput" id="lblLure">Lure Type / Model</label>
+          <input type="text" id="lureInput" placeholder="22cm Shad / Jerk" />
+        </div>
+        <div>
+          <label for="colorInput" id="lblColor">Lure Color</label>
+          <input type="text" id="colorInput" placeholder="Firetiger / Herring" />
+        </div>
       </div>
 
-      <button type="button" class="btn-primary" id="btnSave" onclick="saveEntry()">+ Save Spot Log</button>
+      <label for="notesInput" id="lblNotes">Notes (Baitfish, Structure, Drift)</label>
+      <textarea id="notesInput" rows="2" placeholder="Bladderwrack edge, strong drift..."></textarea>
+
+      <button type="button" id="btnSave" class="btn btn-primary">+ Save Entry</button>
+      <div id="saveStatus" class="status-line"></div>
     </div>
 
+    <!-- CLOUD SYNC CARD -->
     <div class="card">
-      <div class="toolbar">
-        <span class="count-pill" id="entryCount">0 logs saved</span>
-        <div class="btn-group">
-          <button type="button" class="btn-sec" id="btnCsv" onclick="exportCSV()">⬇ Export CSV</button>
-          <button type="button" class="btn-danger" id="btnClear" onclick="clearAll()">Clear</button>
+      <div class="card-title">
+        <span id="lblCloudTitle">☁️ Supabase Sync (FFA2027)</span>
+        <button type="button" id="btnSyncNow" class="btn btn-secondary btn-small">🔄 Sync Now</button>
+      </div>
+      <div id="syncStatus" class="status-line" style="margin-top:0;">Ready.</div>
+    </div>
+
+    <!-- LOG HISTORY CARD -->
+    <div class="card">
+      <div class="card-title">
+        <span id="lblHistoryTitle">Recorded Logs (0)</span>
+        <div class="actions-row">
+          <button type="button" id="btnCopy" class="btn btn-secondary btn-small">📋 Copy</button>
+          <button type="button" id="btnCsv" class="btn btn-secondary btn-small">⬇ CSV</button>
         </div>
       </div>
-      <div id="entriesList"></div>
+      <div id="logList"></div>
     </div>
+  </section>
 
-    <!-- BUILT-IN SUPABASE SYNC CARD -->
-    <div class="card" id="cloudSyncCard">
-      <h2 id="csTitle">☁️ FFA2027 Live Cloud Sync (Supabase)</h2>
-      <p id="csSub" style="font-size:12px; color:var(--muted); margin:0 0 10px 0;">Pre-configured for your team. Catches, spot checks, and deletions sync automatically across all phones.</p>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span id="csStatus" style="font-size:11px; color:var(--accent);">Ready</span>
-        <button type="button" class="btn-mini" id="csSyncBtn" onclick="syncWithSupabase(true)">🔄 Sync Now</button>
-      </div>
+  <!-- TAB 2: ADVISOR PLACEHOLDER FOR STEP 2 -->
+  <section id="viewAdvisor" class="view">
+    <div id="advisorContainer" class="card">
+      <div class="card-title"><span id="lblAdvTitle">🧭 Spot Advisor (Step 2)</span></div>
+      <p id="lblAdvDesc" style="color:var(--muted);font-size:0.9rem;margin:0;">
+        Core logger and Supabase sync are active in Step 1. Once you confirm everything works smoothly on your phone, we will plug in the live Spot Advisor &amp; scoring engine here in Step 2.
+      </p>
     </div>
+  </section>
+</main>
 
-    <div class="hint" id="installHint">
-      <strong>Install on Phone:</strong> Open in Safari (iOS) or Chrome (Android) → tap <strong>Share / Menu</strong> → <strong>Add to Home Screen</strong>. Works 100% offline.
-    </div>
-  </div>
+<nav class="bottom-nav">
+  <button type="button" id="tabLog" class="active">📝 Log</button>
+  <button type="button" id="tabAdvisor">🧭 Advisor</button>
+</nav>
 
-  <!-- TAB 2: SPOT ADVISOR MOUNT POINT -->
-  <div id="viewAdvisor" class="hidden">
-    <div id="advisorMount"></div>
-  </div>
-</div>
-
-<div class="toast" id="toast">Saved!</div>
-
+<script src="cloud-sync.js?v=1"></script>
 <script>
+(function () {
+  "use strict";
+
   const SPOTS = [
-    { id: "1", zone: "A", star: true,  lat: 60.3442, lon: 21.9300, en: "★ #1 Kingluodon länsi- ja luoteispenkat (0.25 NM)", fi: "★ #1 Kingluodon länsi- ja luoteispenkat (0,25 mpk)" },
-    { id: "2", zone: "A", star: false, lat: 60.3458, lon: 21.9467, en: "#2 Kingluodon ja mantereen välinen salmi (0.35 NM)", fi: "#2 Kingluodon ja mantereen välinen salmi (0,35 mpk)" },
-    { id: "3", zone: "A", star: true,  lat: 60.3525, lon: 21.9417, en: "★ #3 Luoteinen lahti ja kaislikkoreuna (0.65 NM)", fi: "★ #3 Luoteinen lahti ja kaislikkoreuna (0,65 mpk)" },
-    { id: "4", zone: "A", star: false, lat: 60.3358, lon: 21.9517, en: "#4 Kaakkoinen suojainen lahti (0.55 NM)", fi: "#4 Kaakkoinen suojainen lahti (0,55 mpk)" },
-    { id: "5", zone: "A", star: false, lat: 60.3300, lon: 21.9250, en: "#5 Lounaisniemen kivikkokärki (0.75 NM)", fi: "#5 Lounaisniemen kivikkokärki (0,75 mpk)" },
-    { id: "6", zone: "A", star: false, lat: 60.3267, lon: 21.9450, en: "#6 Eteläinen kapeikko (0.95 NM)", fi: "#6 Eteläinen kapeikko (0,95 mpk)" },
-    { id: "7", zone: "B", star: false, lat: 60.3617, lon: 21.9300, en: "#7 Pohjoisen sisälahden perukka (1.20 NM)", fi: "#7 Pohjoisen sisälahden perukka (1,20 mpk)" },
-    { id: "8", zone: "B", star: true,  lat: 60.3400, lon: 21.8967, en: "★ #8 Läntinen saariketju ja rakkoleväpenkat (1.35 NM)", fi: "★ #8 Läntinen saariketju ja rakkoleväpenkat (1,35 mpk)" },
-    { id: "9", zone: "B", star: true,  lat: 60.3250, lon: 21.9033, en: "★ #9 Lounaisen ulkosaaren penkka (1.45 NM)", fi: "★ #9 Lounaisen ulkosaaren penkka (1,45 mpk)" },
-    { id: "10", zone: "B", star: false, lat: 60.3650, lon: 21.9117, en: "#10 Luoteinen riuttajono (1.60 NM)", fi: "#10 Luoteinen riuttajono (1,60 mpk)" },
-    { id: "11", zone: "B", star: false, lat: 60.3517, lon: 21.9767, en: "#11 Koillinen suojasalmi (1.40 NM)", fi: "#11 Koillinen suojasalmi (1,40 mpk)" },
-    { id: "12", zone: "B", star: false, lat: 60.3217, lon: 21.9717, en: "#12 Kaakkoinen matala lahti (1.55 NM)", fi: "#12 Kaakkoinen matala lahti (1,55 mpk)" },
-    { id: "13", zone: "C", star: true,  lat: 60.3333, lon: 21.8567, en: "★ #13 Läntisen ulkoselän reuna (2.55 NM)", fi: "★ #13 Läntisen ulkoselän reuna (2,55 mpk)" },
-    { id: "14", zone: "C", star: true,  lat: 60.3550, lon: 21.8633, en: "★ #14 Luoteinen virtaussalmi (2.50 NM)", fi: "★ #14 Luoteinen virtaussalmi (2,50 mpk)" },
-    { id: "15", zone: "C", star: false, lat: 60.3100, lon: 21.8833, en: "#15 Lounaisen ulkoaltaan kapeikko (2.45 NM)", fi: "#15 Lounaisen ulkoaltaan kapeikko (2,45 mpk)" },
-    { id: "16", zone: "C", star: false, lat: 60.3717, lon: 21.8917, en: "#16 Pohjoisen ulkosaariston suojasalmi (2.30 NM)", fi: "#16 Pohjoisen ulkosaariston suojasalmi (2,30 mpk)" },
-    { id: "0", zone: "OTHER", star: false, lat: 60.3420, lon: 21.9375, en: "Other / Custom Spot (use GPS)", fi: "Muu / Oma paikka (käytä GPS)" }
+    { id: "BASE", zone: "Base", lat: 60.639222, lon: 21.419333, en: "[B] Kingluoto Base Dock", fi: "[B] Kingluoto Kotilaituri" },
+    { id: "S01", zone: "A", top: true, lat: 60.6415, lon: 21.4150, en: "★ #1 Kingluoto N/W Reefs (0-1 NM)", fi: "★ #1 Kingluoto P/L-riutat (0-1 mpk)" },
+    { id: "S02", zone: "A", top: false, lat: 60.6390, lon: 21.4255, en: "#2 Kingluoto East Strait (0-1 NM)", fi: "#2 Kingluoto Itäsalmi (0-1 mpk)" },
+    { id: "S03", zone: "A", top: true, lat: 60.6428, lon: 21.4345, en: "★ #3 Kutkumaanaukko West Mouth (0-1 NM)", fi: "★ #3 Kutkumaanaukon länsisuisto (0-1 mpk)" },
+    { id: "S04", zone: "A", top: false, lat: 60.6445, lon: 21.4040, en: "#4 Kuivaluoto SE Ledge (0-1 NM)", fi: "#4 Kuivaluoto kaakkoispenkka (0-1 mpk)" },
+    { id: "S05", zone: "A", top: false, lat: 60.6355, lon: 21.4360, en: "#5 Kivisaaret NW Reefs (0-1 NM)", fi: "#5 Kivisaaret luoteisriutat (0-1 mpk)" },
+    { id: "S06", zone: "A", top: false, lat: 60.6310, lon: 21.4180, en: "#6 Kingluoto South Channel (0-1 NM)", fi: "#6 Kingluoto eteläväylä (0-1 mpk)" },
+    { id: "S07", zone: "A", top: false, lat: 60.6510, lon: 21.4160, en: "#7 Tirkkala Outer Bay Mouth (0-1 NM)", fi: "#7 Tirkkalan ulkolahden suu (0-1 mpk)" },
+    { id: "S08", zone: "B", top: true, lat: 60.6460, lon: 21.3850, en: "★ #8 Kuivaluoto West Channel (1-2 NM)", fi: "★ #8 Kuivaluoto länsiväylä (1-2 mpk)" },
+    { id: "S09", zone: "B", top: true, lat: 60.6280, lon: 21.3920, en: "★ #9 Iso Koiluoto East Shelf (1-2 NM)", fi: "★ #9 Iso Koiluoto itäpenkka (1-2 mpk)" },
+    { id: "S10", zone: "B", top: false, lat: 60.6220, lon: 21.4150, en: "#10 Vähä Koiluoto North Reefs (1-2 NM)", fi: "#10 Vähä Koiluoto pohjoisriutat (1-2 mpk)" },
+    { id: "S11", zone: "B", top: false, lat: 60.6285, lon: 21.4410, en: "#11 Kivisaaret South Sound (1-2 NM)", fi: "#11 Kivisaaret eteläsalmi (1-2 mpk)" },
+    { id: "S12", zone: "B", top: false, lat: 60.6530, lon: 21.3730, en: "#12 Tupaluoto SE Shallows (1-2 NM)", fi: "#12 Tupaluoto kaakkoismatala (1-2 mpk)" },
+    { id: "S13", zone: "C", top: true, lat: 60.6420, lon: 21.3450, en: "★ #13 Isonluodonsuu Deep Edge (2-3 NM)", fi: "★ #13 Isonluodonsuun syväreuna (2-3 mpk)" },
+    { id: "S14", zone: "C", top: true, lat: 60.6150, lon: 21.3780, en: "★ #14 Ojaluoto NW Strait (2-3 NM)", fi: "★ #14 Ojaluoto luoteissalmi (2-3 mpk)" },
+    { id: "S15", zone: "C", top: false, lat: 60.6620, lon: 21.3520, en: "#15 Huovari-Riihimaa Channel (2-3 NM)", fi: "#15 Huovari-Riihimaa salmi (2-3 mpk)" },
+    { id: "S16", zone: "C", top: false, lat: 60.6080, lon: 21.4250, en: "#16 Iso Lehmämaa South Sound (2-3 NM)", fi: "#16 Iso Lehmämaa eteläsalmi (2-3 mpk)" },
+    { id: "CUSTOM", zone: "Custom", lat: null, lon: null, en: "+ Custom / New Spot", fi: "+ Oma / Uusi paikka" }
   ];
 
-  const CLARITY_OPTS = [
-    { val: "Clear", en: "Clear (>2m)", fi: "Kirkas (>2 m)" },
-    { val: "Slightly Stained", en: "Slightly Stained (1–2m)", fi: "Hieman samea (1–2 m)" },
-    { val: "Murky", en: "Murky / Algae (<1m)", fi: "Samea / Levää (<1 m)" }
+  const CLARITY = [
+    { id: "clear", en: "Clear (> 2.5 m)", fi: "Kirkas (> 2,5 m)" },
+    { id: "slightly_stained", en: "Slightly Stained (1.5 - 2.5 m)", fi: "Hieman samea (1,5 - 2,5 m)" },
+    { id: "stained", en: "Stained / Clay-Tinted (< 1.5 m)", fi: "Samea / Savinen (< 1,5 m)" }
   ];
 
   const I18N = {
     en: {
-      hdrTitle: "HK Open 2027 — Kingluoto Scout",
-      hdrSub: "3.0 NM Base (60°20.52'N, 21°56.25'E) • FFA2027 Live Cloud",
-      tabLog: "📝 Scout Log",
-      tabAdv: "🧭 Spot Advisor",
-      secNew: "New Spot / Catch Log",
+      appTitle: "Fishing Friend — Kingluoto",
+      appSub: "HK Open 2027 • FFA2027 Cloud Sync",
+      lblNewEntry: "New Field Entry",
+      btnRefreshWx: "↻ Weather",
+      lblWxAir: "Air",
+      lblWxWind: "Wind",
+      lblWxCloud: "Cloud",
+      lblWxPress: "Press",
       lblSpot: "Waypoint / Spot",
       btnGps: "📍 GPS",
-      lblTemp: "Surface Temp (°C) *",
-      phTemp: "e.g. 11.4",
-      lblFish: "Pike Length (cm)",
-      phFish: "0 = none",
+      lblCustomSpot: "Custom Spot Name",
+      lblWaterTemp: "Water Temp (°C) *",
+      lblFishLen: "Pike Length (cm)",
       lblClarity: "Water Clarity",
       lblDepth: "Depth (m)",
-      phDepth: "e.g. 2.5m",
-      lblLure: "Lure / Profile",
-      phLure: "e.g. 22cm shad",
-      lblColor: "Color",
-      phColor: "e.g. Motor oil",
-      lblNotes: "Structure & Conditions Notes",
-      phNotes: "Wind direction, baitfish on sonar, weed edge...",
-      btnSave: "+ Save Spot Log",
-      btnCsv: "⬇ Export CSV",
-      btnClear: "Clear",
-      csTitle: "☁️ FFA2027 Live Cloud Sync (Supabase)",
-      csSub: "Pre-configured for your team. Catches, spot checks, and deletions sync automatically across all phones.",
-      csSyncBtn: "🔄 Sync Now",
-      installHint: "<strong>Install on Phone:</strong> Open in Safari (iOS) or Chrome (Android) → tap <strong>Share / Menu</strong> → <strong>Add to Home Screen</strong>. Works 100% offline.",
-      countSingle: "1 log saved",
-      countPlural: "{n} logs saved",
-      emptyList: "No scouting logs yet. Record your first spot above.",
-      noCatch: "No catch",
-      delBtn: "Delete",
-      toastSaved: "Saved!",
-      toastTempReq: "Enter surface water temperature (°C) first.",
-      toastNoCsv: "No logs to export.",
-      toastWxOk: "Weather updated!",
-      confirmClear: "Delete ALL saved logs? Export CSV first!",
-      gpsLocating: "Getting GPS fix...",
-      gpsUnsupported: "GPS not supported on this device.",
-      gpsError: "GPS unavailable — select spot manually.",
-      gpsMatched: "Matched: {name} ({nm} NM away)",
-      wxLoading: "Loading Kingluoto weather...",
-      wxOffline: "Offline — cached/manual conditions only.",
-      wxLive: "<strong>Kingluoto Live:</strong> Air {temp}°C | Wind {wind} m/s {dir} | Clouds {clouds}% | {press} hPa"
+      lblLure: "Lure Type / Model",
+      lblColor: "Lure Color",
+      lblNotes: "Notes (Baitfish, Structure, Drift)",
+      btnSave: "+ Save Entry",
+      lblCloudTitle: "☁️ Supabase Sync (FFA2027)",
+      btnSyncNow: "🔄 Sync Now",
+      lblHistoryTitle: "Recorded Logs",
+      btnCopy: "📋 Copy",
+      btnCsv: "⬇ CSV",
+      tabLog: "📝 Log",
+      tabAdvisor: "🧭 Advisor",
+      lblAdvTitle: "🧭 Spot Advisor (Step 2)",
+      lblAdvDesc: "Core logger and Supabase sync are active in Step 1. Once you confirm everything works smoothly on your phone, we will plug in the live Spot Advisor & scoring engine here in Step 2.",
+      errTemp: "Please enter water temperature (°C).",
+      savedOk: "Saved locally & syncing to Supabase...",
+      copiedOk: "Summary copied to clipboard!",
+      noLogs: "No entries logged yet.",
+      deleteBtn: "Delete",
+      confirmDel: "Delete this entry locally and from Supabase?",
+      gpsSearching: "Locating GPS...",
+      gpsUnsupported: "GPS not supported on this browser.",
+      gpsError: "GPS unavailable (allow Location permission).",
+      coldMsg: "❄️ Cold Regime (<11.5°C): Pike hold in warm, shallow dark-bottom bays (Zone A & inner B).",
+      transMsg: "⚖️ Transition (11.5–13.0°C): Fish 1.5–3m staging edges just outside spawning bays.",
+      warmMsg: "☀️ Warm Regime (>13.0°C): Post-spawn pike disperse to outer bladderwrack & Zone B/C drops."
     },
     fi: {
-      hdrTitle: "HK Open 2027 — Kingluoto Scout",
-      hdrSub: "3,0 mpk tukikohta (60°20.52'N, 21°56.25'E) • FFA2027 Pilvi",
-      tabLog: "📝 Kalapäiväkirja",
-      tabAdv: "🧭 Ottipaikkaopas",
-      secNew: "Uusi paikka- / saaliskirjaus",
-      lblSpot: "Reittipiste / Ottipaikka",
+      appTitle: "Fishing Friend — Kingluoto",
+      appSub: "HK Open 2027 • FFA2027 Pilvisynkronointi",
+      lblNewEntry: "Uusi havaintokirjaus",
+      btnRefreshWx: "↻ Sää",
+      lblWxAir: "Ilma",
+      lblWxWind: "Tuuli",
+      lblWxCloud: "Pilvisyys",
+      lblWxPress: "Paine",
+      lblSpot: "Kohde / Ottipaikka",
       btnGps: "📍 GPS",
-      lblTemp: "Pintaveden lämpö (°C) *",
-      phTemp: "esim. 11.4",
-      lblFish: "Hauen pituus (cm)",
-      phFish: "0 = ei kalaa",
+      lblCustomSpot: "Oman paikan nimi",
+      lblWaterTemp: "Vedenlämpö (°C) *",
+      lblFishLen: "Hauen pituus (cm)",
       lblClarity: "Veden kirkkaus",
       lblDepth: "Syvyys (m)",
-      phDepth: "esim. 2,5 m",
-      lblLure: "Viehe / Profiili",
-      phLure: "esim. 22 cm kumi",
-      lblColor: "Väri",
-      phColor: "esim. Motor oil",
-      lblNotes: "Rakenne- & olosuhdemuistiinpanot",
-      phNotes: "Tuulen suunta, täkyparvet kaikuluotaimessa, kaislanreuna...",
+      lblLure: "Viehetyyppi / Malli",
+      lblColor: "Vieheen väri",
+      lblNotes: "Muistiinpanot (Syöttikala, rakenne, ajelehtiminen)",
       btnSave: "+ Tallenna kirjaus",
-      btnCsv: "⬇ Vie CSV",
-      btnClear: "Tyhjennä",
-      csTitle: "☁️ FFA2027 Pilvisynkronointi (Supabase)",
-      csSub: "Valmiiksi yhdistetty tiimillesi. Saaliit, paikat ja poistot synkronoituvat automaattisesti kaikille puhelimille.",
-      csSyncBtn: "🔄 Synkronoi nyt",
-      installHint: "<strong>Asenna puhelimeen:</strong> Avaa Safarissa (iOS) tai Chromessa (Android) → napauta <strong>Jaa / Valikko</strong> → <strong>Lisää kotivalikkoon</strong>. Toimii 100 % ilman verkkoa.",
-      countSingle: "1 kirjaus tallennettu",
-      countPlural: "{n} kirjausta tallennettu",
-      emptyList: "Ei vielä kirjauksia. Tallenna ensimmäinen paikka yllä.",
-      noCatch: "Ei saalista",
-      delBtn: "Poista",
-      toastSaved: "Tallennettu!",
-      toastTempReq: "Syötä ensin pintaveden lämpötila (°C).",
-      toastNoCsv: "Ei vietäviä kirjauksia.",
-      toastWxOk: "Säätiedot päivitetty!",
-      confirmClear: "Poistetaanko KAIKKI tallennetut kirjaukset? Vie CSV ensin!",
-      gpsLocating: "Haetaan GPS-sijaintia...",
-      gpsUnsupported: "GPS ei ole tuettu tällä laitteella.",
-      gpsError: "GPS ei saatavilla — valitse paikka käsin.",
-      gpsMatched: "Lähin: {name} ({nm} mpk päässä)",
-      wxLoading: "Haetaan Kingluodon säätä...",
-      wxOffline: "Ei verkkoyhteyttä — vain paikallinen tallennus.",
-      wxLive: "<strong>Kingluoto Nyt:</strong> Ilma {temp} °C | Tuuli {wind} m/s {dir} | Pilvisyys {clouds} % | {press} hPa"
+      lblCloudTitle: "☁️ Supabase-synkronointi (FFA2027)",
+      btnSyncNow: "🔄 Synkronoi",
+      lblHistoryTitle: "Tallennetut kirjaukset",
+      btnCopy: "📋 Kopioi",
+      btnCsv: "⬇ CSV",
+      tabLog: "📝 Kirjaus",
+      tabAdvisor: "🧭 Opas",
+      lblAdvTitle: "🧭 Ottipaikkaopas (Vaihe 2)",
+      lblAdvDesc: "Peruskirjaus ja Supabase-synkronointi ovat käytössä vaiheessa 1. Kun olet testannut toimivuuden puhelimella, lisäämme pisteytys- ja suositusmoottorin tähän vaiheessa 2.",
+      errTemp: "Syötä veden lämpötila (°C).",
+      savedOk: "Tallennettu paikallisesti & synkronoidaan...",
+      copiedOk: "Yhteenveto kopioitu leikepöydälle!",
+      noLogs: "Ei vielä kirjauksia.",
+      deleteBtn: "Poista",
+      confirmDel: "Poistetaanko kirjaus laitteelta ja Supabasesta?",
+      gpsSearching: "Haetaan GPS-sijaintia...",
+      gpsUnsupported: "Selain ei tue GPS-paikannusta.",
+      gpsError: "GPS ei saatavilla (salli sijaintilupa).",
+      coldMsg: "❄️ Kylmä vesi (<11,5°C): Hauet pysyvät matalissa, tummapohjaisissa lahdissa (Alue A & sisä-B).",
+      transMsg: "⚖️ Siirtymävaihe (11,5–13,0°C): Kalasta 1,5–3 m penkkoja kutulahtien edustalla.",
+      warmMsg: "☀️ Lämmin vesi (>13,0°C): Kudunjälkeiset hauet ulompana rakkoleväpenkoilla (Alue B/C)."
     }
   };
 
-  const STORAGE_KEY = "hk_open_2027_kingluoto_logs_v2";
-  const LANG_KEY = "hk_open_2027_lang";
-  const WX_KEY = "hk_open_2027_wx_cache";
-  const REGIME_KEY = "hk_open_2027_regime";
+  const STORAGE_KEY = "ff_kingluoto_logs_v1";
+  const LANG_KEY = "ff_kingluoto_lang_v1";
 
   let currentLang = localStorage.getItem(LANG_KEY) || "en";
-  if (!I18N[currentLang]) currentLang = "en";
+  let currentWx = null;
   let lastGpsFix = null;
-  let liveWeather = null;
+  let spotDistances = {};
 
-  try { liveWeather = JSON.parse(localStorage.getItem(WX_KEY) || "null"); } catch (e) {}
+  function $(id) { return document.getElementById(id); }
 
-  function getEntries() {
+  function loadLogs() {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
-    } catch (e) { return []; }
+    } catch (e) {
+      return [];
+    }
   }
 
-  window.HK27 = {
-    SPOTS,
-    STORAGE_KEY,
-    WX_KEY,
-    REGIME_KEY,
-    getLang: () => currentLang,
-    getEntries,
-    getWeather: () => liveWeather,
-    renderAdvisor: () => { if (typeof window.renderAdvisorModule === "function") window.renderAdvisorModule(); }
-  };
+  function saveLogs(logs) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    renderLogs();
+  }
+
+  function populateDropdowns() {
+    const spotSel = $("spotSelect");
+    const prevSpot = spotSel.value;
+    spotSel.innerHTML = "";
+
+    const ordered = [...SPOTS].sort((a, b) => {
+      if (a.id === "CUSTOM") return 1;
+      if (b.id === "CUSTOM") return -1;
+      const da = spotDistances[a.id];
+      const db = spotDistances[b.id];
+      if (da != null && db != null) return da - db;
+      return 0;
+    });
+
+    ordered.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      let label = currentLang === "fi" ? s.fi : s.en;
+      if (spotDistances[s.id] != null) {
+        const nm = (spotDistances[s.id] / 1852).toFixed(2);
+        label += ` • ${nm} NM`;
+      }
+      opt.textContent = label;
+      spotSel.appendChild(opt);
+    });
+
+    if (prevSpot && [...spotSel.options].some((o) => o.value === prevSpot)) {
+      spotSel.value = prevSpot;
+    }
+    toggleCustomSpot();
+
+    const clarSel = $("claritySelect");
+    const prevClar = clarSel.value;
+    clarSel.innerHTML = "";
+    CLARITY.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = currentLang === "fi" ? c.fi : c.en;
+      clarSel.appendChild(opt);
+    });
+    if (prevClar) clarSel.value = prevClar;
+  }
+
+  function toggleCustomSpot() {
+    $("customSpotWrap").style.display = $("spotSelect").value === "CUSTOM" ? "block" : "none";
+  }
+
+  function applyLanguage(lang) {
+    currentLang = lang === "fi" ? "fi" : "en";
+    localStorage.setItem(LANG_KEY, currentLang);
+    $("btnEn").classList.toggle("active", currentLang === "en");
+    $("btnFi").classList.toggle("active", currentLang === "fi");
+
+    const dict = I18N[currentLang];
+    Object.keys(dict).forEach((key) => {
+      const el = $(key);
+      if (el) el.textContent = dict[key];
+    });
+
+    populateDropdowns();
+    updateRegimeBanner();
+    renderLogs();
+  }
+
+  function updateRegimeBanner() {
+    const val = parseFloat($("waterTemp").value);
+    const banner = $("regimeBanner");
+    const dict = I18N[currentLang];
+    if (isNaN(val)) {
+      banner.style.display = "none";
+      return;
+    }
+    banner.style.display = "block";
+    banner.className = "regime-badge";
+    if (val < 11.5) {
+      banner.classList.add("regime-cold");
+      banner.textContent = dict.coldMsg;
+    } else if (val <= 13.0) {
+      banner.classList.add("regime-trans");
+      banner.textContent = dict.transMsg;
+    } else {
+      banner.classList.add("regime-warm");
+      banner.textContent = dict.warmMsg;
+    }
+  }
 
   function degToCompass(deg) {
+    if (deg == null || isNaN(deg)) return "";
     const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     return dirs[Math.round(deg / 45) % 8];
   }
 
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2200);
-  }
-
-  function populateDropdowns() {
-    const spotSel = document.getElementById("spot");
-    if (spotSel) {
-      const prevSpot = spotSel.value || "1";
-      spotSel.innerHTML = SPOTS.map(s => `<option value="${s.id}">${s[currentLang] || s.en}</option>`).join("");
-      spotSel.value = SPOTS.some(s => s.id === prevSpot) ? prevSpot : "1";
-    }
-
-    const clarSel = document.getElementById("clarity");
-    if (clarSel) {
-      const prevClar = clarSel.value || "Clear";
-      clarSel.innerHTML = CLARITY_OPTS.map(c => `<option value="${c.val}">${c[currentLang] || c.en}</option>`).join("");
-      clarSel.value = CLARITY_OPTS.some(c => c.val === prevClar) ? prevClar : "Clear";
-    }
-  }
-
-  function renderWeatherBanner() {
-    const t = I18N[currentLang];
-    const banner = document.getElementById("wxBanner");
-    if (!banner) return;
-    if (!liveWeather) {
-      banner.innerHTML = t.wxOffline;
-      return;
-    }
-    banner.innerHTML = t.wxLive
-      .replace("{temp}", liveWeather.airTemp)
-      .replace("{wind}", liveWeather.windSpeed)
-      .replace("{dir}", liveWeather.windDir)
-      .replace("{clouds}", liveWeather.clouds)
-      .replace("{press}", liveWeather.pressure);
-  }
-
-  async function fetchWeather(manual = false) {
-    const t = I18N[currentLang];
-    const banner = document.getElementById("wxBanner");
-    if (banner) banner.innerHTML = t.wxLoading;
+  async function fetchWeather() {
+    const lat = lastGpsFix ? lastGpsFix.lat : 60.639222;
+    const lon = lastGpsFix ? lastGpsFix.lon : 21.419333;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
     try {
-      const url = "https://api.open-meteo.com/v1/forecast?latitude=60.342&longitude=21.9375&current=temperature_2m,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms";
       const res = await fetch(url);
-      if (!res.ok) throw new Error("Weather fetch failed");
+      if (!res.ok) throw new Error("Weather HTTP " + res.status);
       const data = await res.json();
-      const c = data.current;
-      liveWeather = {
-        airTemp: c.temperature_2m,
-        windSpeed: c.wind_speed_10m,
-        windDeg: c.wind_direction_10m,
-        windDir: degToCompass(c.wind_direction_10m),
-        clouds: c.cloud_cover,
-        pressure: Math.round(c.surface_pressure),
+      const c = data.current || {};
+      currentWx = {
+        airTemp: c.temperature_2m ?? null,
+        windSpeed: c.wind_speed_10m ?? null,
+        windDir: c.wind_direction_10m ?? null,
+        windCompass: degToCompass(c.wind_direction_10m),
+        cloud: c.cloud_cover ?? null,
+        pressure: c.pressure_msl ?? null,
         fetchedAt: new Date().toISOString()
       };
-      localStorage.setItem(WX_KEY, JSON.stringify(liveWeather));
-      renderWeatherBanner();
-      window.HK27.renderAdvisor();
-      if (manual) showToast(t.toastWxOk);
+      $("wxAir").textContent = currentWx.airTemp != null ? `${currentWx.airTemp}°C` : "--°C";
+      $("wxWind").textContent = currentWx.windSpeed != null ? `${currentWx.windSpeed} m/s ${currentWx.windCompass}` : "-- m/s";
+      $("wxCloud").textContent = currentWx.cloud != null ? `${currentWx.cloud}%` : "--%";
+      $("wxPress").textContent = currentWx.pressure != null ? `${Math.round(currentWx.pressure)} hPa` : "-- hPa";
     } catch (e) {
-      renderWeatherBanner();
+      // Offline safe
     }
   }
 
-  function setLang(lang) {
-    currentLang = I18N[lang] ? lang : "en";
-    localStorage.setItem(LANG_KEY, currentLang);
-    document.getElementById("btnEn").classList.toggle("active", currentLang === "en");
-    document.getElementById("btnFi").classList.toggle("active", currentLang === "fi");
-
-    const t = I18N[currentLang];
-    document.getElementById("hdrTitle").textContent = t.hdrTitle;
-    document.getElementById("hdrSub").textContent = t.hdrSub;
-    document.getElementById("tabLog").textContent = t.tabLog;
-    document.getElementById("tabAdv").textContent = t.tabAdv;
-    document.getElementById("secNew").textContent = t.secNew;
-    document.getElementById("lblSpot").textContent = t.lblSpot;
-    document.getElementById("btnGps").textContent = t.btnGps;
-    document.getElementById("lblTemp").textContent = t.lblTemp;
-    document.getElementById("waterTemp").placeholder = t.phTemp;
-    document.getElementById("lblFish").textContent = t.lblFish;
-    document.getElementById("fishLen").placeholder = t.phFish;
-    document.getElementById("lblClarity").textContent = t.lblClarity;
-    document.getElementById("lblDepth").textContent = t.lblDepth;
-    document.getElementById("depth").placeholder = t.phDepth;
-    document.getElementById("lblLure").textContent = t.lblLure;
-    document.getElementById("lure").placeholder = t.phLure;
-    document.getElementById("lblColor").textContent = t.lblColor;
-    document.getElementById("color").placeholder = t.phColor;
-    document.getElementById("lblNotes").textContent = t.lblNotes;
-    document.getElementById("notes").placeholder = t.phNotes;
-    document.getElementById("btnSave").textContent = t.btnSave;
-    document.getElementById("btnCsv").textContent = t.btnCsv;
-    document.getElementById("btnClear").textContent = t.btnClear;
-    document.getElementById("csTitle").textContent = t.csTitle;
-    document.getElementById("csSub").textContent = t.csSub;
-    document.getElementById("csSyncBtn").textContent = t.csSyncBtn;
-    document.getElementById("installHint").innerHTML = t.installHint;
-
-    populateDropdowns();
-    renderWeatherBanner();
-    renderEntries();
-    window.HK27.renderAdvisor();
-  }
-
-  function switchTab(tab) {
-    const isLog = tab === "log";
-    document.getElementById("tabLog").classList.toggle("active", isLog);
-    document.getElementById("tabAdv").classList.toggle("active", !isLog);
-    document.getElementById("viewLog").classList.toggle("hidden", !isLog);
-    document.getElementById("viewAdvisor").classList.toggle("hidden", isLog);
-    if (!isLog) window.HK27.renderAdvisor();
-  }
-
-  function haversineNM(lat1, lon1, lat2, lon2) {
-    const R = 3440.065;
-    const toRad = d => d * Math.PI / 180;
+  function haversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
     const dLon = toRad(lon2 - lon1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(a));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function detectNearestSpot() {
-    const t = I18N[currentLang];
-    const status = document.getElementById("gpsStatus");
+  function detectGps(silent) {
+    const dict = I18N[currentLang];
     if (!navigator.geolocation) {
-      status.textContent = t.gpsUnsupported;
+      if (!silent) $("gpsStatus").textContent = dict.gpsUnsupported;
       return;
     }
-    status.textContent = t.gpsLocating;
+    if (!silent) $("gpsStatus").textContent = dict.gpsSearching;
+
     navigator.geolocation.getCurrentPosition(
-      pos => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        lastGpsFix = { lat: +latitude.toFixed(5), lon: +longitude.toFixed(5), acc: Math.round(accuracy) };
-        let best = SPOTS[0], minDist = Infinity;
-        for (const s of SPOTS) {
-          if (s.id === "0") continue;
-          const d = haversineNM(latitude, longitude, s.lat, s.lon);
-          if (d < minDist) { minDist = d; best = s; }
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        lastGpsFix = { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)), acc: Math.round(pos.coords.accuracy || 0) };
+
+        let bestSpot = null;
+        let bestDist = Infinity;
+        spotDistances = {};
+
+        SPOTS.forEach((s) => {
+          if (s.lat != null && s.lon != null) {
+            const d = haversineMeters(lat, lon, s.lat, s.lon);
+            spotDistances[s.id] = d;
+            if (d < bestDist) {
+              bestDist = d;
+              bestSpot = s;
+            }
+          }
+        });
+
+        populateDropdowns();
+        if (bestSpot && $("spotSelect").value !== "CUSTOM") {
+          $("spotSelect").value = bestSpot.id;
         }
-        document.getElementById("spot").value = best.id;
-        status.textContent = t.gpsMatched.replace("{name}", best[currentLang]).replace("{nm}", minDist.toFixed(2));
+        const nm = (bestDist / 1852).toFixed(2);
+        $("gpsStatus").textContent = `📍 ${lastGpsFix.lat}, ${lastGpsFix.lon} (±${lastGpsFix.acc}m) • ${bestSpot ? (currentLang === "fi" ? bestSpot.fi : bestSpot.en) : ""} (${nm} NM)`;
+        fetchWeather();
       },
-      () => { status.textContent = t.gpsError; },
-      { enableHighAccuracy: true, timeout: 8000 }
+      () => {
+        if (!silent) $("gpsStatus").textContent = dict.gpsError;
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   }
 
-  function saveEntry() {
-    const t = I18N[currentLang];
-    const waterTempVal = document.getElementById("waterTemp").value.trim().replace(",", ".");
-    if (!waterTempVal || isNaN(parseFloat(waterTempVal))) {
-      showToast(t.toastTempReq);
-      document.getElementById("waterTemp").focus();
+  async function handleSave() {
+    const dict = I18N[currentLang];
+    const tempVal = parseFloat($("waterTemp").value);
+    if (isNaN(tempVal)) {
+      $("saveStatus").textContent = dict.errTemp;
+      $("waterTemp").focus();
       return;
     }
 
-    const spotId = document.getElementById("spot").value;
-    const spotObj = SPOTS.find(s => s.id === spotId) || SPOTS[0];
-    const clarVal = document.getElementById("clarity").value;
-    const clarObj = CLARITY_OPTS.find(c => c.val === clarVal) || CLARITY_OPTS[0];
+    if (!currentWx) {
+      await fetchWeather();
+    }
+
+    const spotId = $("spotSelect").value;
+    const spotObj = SPOTS.find((s) => s.id === spotId) || SPOTS[0];
+    const customName = $("customSpotName").value.trim();
+
+    const spotEn = spotId === "CUSTOM" ? (customName || "Custom Spot") : spotObj.en;
+    const spotFi = spotId === "CUSTOM" ? (customName || "Oma paikka") : spotObj.fi;
+
+    const clarId = $("claritySelect").value;
+    const clarObj = CLARITY.find((c) => c.id === clarId) || CLARITY[0];
+
+    const fishLen = parseInt($("fishLen").value, 10) || 0;
+    const now = new Date();
+    const uid = now.getTime();
+    const entryKey = `${uid}_${Math.random().toString(36).slice(2, 8)}`;
 
     const entry = {
-      uid: Date.now(),
-      timestamp: new Date().toISOString(),
+      entryKey,
+      uid,
+      timestamp: now.toISOString(),
       spotId,
       zone: spotObj.zone,
-      spotEn: spotObj.en,
-      spotFi: spotObj.fi,
-      gpsFix: lastGpsFix,
-      waterTemp: parseFloat(waterTempVal),
-      fishLen: parseInt(document.getElementById("fishLen").value, 10) || 0,
+      spotEn,
+      spotFi,
+      gpsFix: lastGpsFix || (spotObj.lat != null ? { lat: spotObj.lat, lon: spotObj.lon } : null),
+      waterTemp: tempVal,
+      fishLen,
       clarityEn: clarObj.en,
       clarityFi: clarObj.fi,
-      depth: document.getElementById("depth").value.trim(),
-      lure: document.getElementById("lure").value.trim(),
-      color: document.getElementById("color").value.trim(),
-      notes: document.getElementById("notes").value.trim(),
-      weather: liveWeather ? { ...liveWeather } : null
+      depth: $("depthInput").value.trim(),
+      lure: $("lureInput").value.trim(),
+      color: $("colorInput").value.trim(),
+      notes: $("notesInput").value.trim(),
+      weather: currentWx || null
     };
 
-    const entries = getEntries();
-    entries.unshift(entry);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    const logs = loadLogs();
+    logs.unshift(entry);
+    saveLogs(logs);
 
-    document.getElementById("fishLen").value = "";
-    document.getElementById("notes").value = "";
-    lastGpsFix = null;
-    document.getElementById("gpsStatus").textContent = "";
+    $("fishLen").value = "";
+    $("notesInput").value = "";
+    $("saveStatus").textContent = dict.savedOk;
 
-    renderEntries();
-    window.HK27.renderAdvisor();
-    showToast(t.toastSaved);
-
-    if (typeof window.syncWithSupabase === "function") {
-      window.syncWithSupabase(false);
+    if (window.FFCloud && typeof window.FFCloud.syncNow === "function") {
+      window.FFCloud.syncNow();
     }
   }
 
-  function deleteEntry(idx) {
-    const entries = getEntries();
-    const target = entries[idx];
-    entries.splice(idx, 1);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    renderEntries();
-    window.HK27.renderAdvisor();
+  function handleDelete(entryKey) {
+    const dict = I18N[currentLang];
+    if (!confirm(dict.confirmDel)) return;
 
-    if (target && typeof window.queueSupabaseDelete === "function") {
-      window.queueSupabaseDelete([`${target.uid}_${target.timestamp}`]);
+    const logs = loadLogs().filter((item) => item.entryKey !== entryKey);
+    saveLogs(logs);
+
+    if (window.FFCloud && typeof window.FFCloud.queueDelete === "function") {
+      window.FFCloud.queueDelete(entryKey);
     }
   }
 
-  function clearAll() {
-    const t = I18N[currentLang];
-    const entries = getEntries();
-    if (!entries.length) return;
-    if (confirm(t.confirmClear)) {
-      const keys = entries.map(e => `${e.uid}_${e.timestamp}`);
-      localStorage.removeItem(STORAGE_KEY);
-      renderEntries();
-      window.HK27.renderAdvisor();
+  function renderLogs() {
+    const logs = loadLogs();
+    const dict = I18N[currentLang];
+    $("lblHistoryTitle").textContent = `${dict.lblHistoryTitle} (${logs.length})`;
+    const list = $("logList");
+    list.innerHTML = "";
 
-      if (typeof window.queueSupabaseDelete === "function") {
-        window.queueSupabaseDelete(keys);
-      }
-    }
-  }
-
-  function renderEntries() {
-    const t = I18N[currentLang];
-    const entries = getEntries();
-    document.getElementById("entryCount").textContent =
-      entries.length === 1 ? t.countSingle : t.countPlural.replace("{n}", entries.length);
-
-    const list = document.getElementById("entriesList");
-    if (!entries.length) {
-      list.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:14px 0;">${t.emptyList}</div>`;
+    if (logs.length === 0) {
+      list.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;margin:4px 0;">${dict.noLogs}</p>`;
       return;
     }
 
-    list.innerHTML = entries.map((e, i) => {
-      const dt = new Date(e.timestamp);
-      const timeStr = dt.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const spotTitle = currentLang === "fi" ? (e.spotFi || e.spotEn) : (e.spotEn || e.spotFi);
-      const clarText = currentLang === "fi" ? (e.clarityFi || e.clarityEn) : (e.clarityEn || e.clarityFi);
-      const fishBadge = e.fishLen > 0
-        ? `<strong style="color:#10b981;">🐟 ${e.fishLen} cm</strong>`
-        : `<span style="color:#94a3b8;">${t.noCatch}</span>`;
-      const wxLine = e.weather
-        ? `<div class="entry-wx">🌬️ ${e.weather.windSpeed} m/s ${e.weather.windDir} • ☁️ ${e.weather.clouds}% • ${e.weather.pressure} hPa</div>`
+    logs.forEach((item) => {
+      const div = document.createElement("div");
+      div.className = "log-item";
+
+      const dt = new Date(item.timestamp);
+      const timeStr = isNaN(dt.getTime())
+        ? item.timestamp
+        : dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+      const spotLabel = currentLang === "fi" ? (item.spotFi || item.spotEn) : (item.spotEn || item.spotFi);
+      const wxText = item.weather && item.weather.windSpeed != null
+        ? ` • ${item.weather.windSpeed} m/s ${item.weather.windCompass || ""}, ${item.weather.cloud ?? "--"}%`
         : "";
-      return `
-        <div class="entry">
-          <div class="entry-top">
-            <span class="entry-spot">${spotTitle}</span>
-            <span class="entry-time">${timeStr}</span>
-          </div>
-          <div class="entry-meta">🌡️ <strong>${Number(e.waterTemp).toFixed(1)}°C</strong> &nbsp;|&nbsp; ${fishBadge} &nbsp;|&nbsp; ${clarText}${e.depth ? " @ " + e.depth : ""}</div>
-          ${wxLine}
-          ${(e.lure || e.color) ? `<div class="entry-meta">🎣 ${[e.lure, e.color].filter(Boolean).join(" — ")}</div>` : ""}
-          ${e.notes ? `<div class="entry-notes">"${e.notes}"</div>` : ""}
-          <button type="button" class="entry-del" onclick="deleteEntry(${i})">${t.delBtn}</button>
+
+      let tagsHtml = `<span class="tag">🌡️ ${item.waterTemp}°C</span>`;
+      if (item.fishLen > 0) {
+        tagsHtml += `<span class="tag tag-fish">🐟 ${item.fishLen} cm</span>`;
+      }
+      if (item.depth) tagsHtml += `<span class="tag">📏 ${escapeHtml(item.depth)} m</span>`;
+      if (item.lure) tagsHtml += `<span class="tag">🎣 ${escapeHtml(item.lure)}</span>`;
+      if (item.color) tagsHtml += `<span class="tag">🎨 ${escapeHtml(item.color)}</span>`;
+
+      div.innerHTML = `
+        <div class="log-top">
+          <div class="log-spot">${escapeHtml(spotLabel)}</div>
+          <button type="button" class="btn btn-danger btn-small" data-del="${escapeHtml(item.entryKey)}">${dict.deleteBtn}</button>
         </div>
+        <div class="log-meta">${escapeHtml(timeStr)}${escapeHtml(wxText)}</div>
+        <div class="log-tags">${tagsHtml}</div>
+        ${item.notes ? `<div class="log-notes">${escapeHtml(item.notes)}</div>` : ""}
       `;
-    }).join("");
+
+      div.querySelector("[data-del]").addEventListener("click", () => handleDelete(item.entryKey));
+      list.appendChild(div);
+    });
   }
 
-  function exportCSV() {
-    const t = I18N[currentLang];
-    const entries = getEntries();
-    if (!entries.length) { showToast(t.toastNoCsv); return; }
-    const headers = ["Timestamp", "Zone", "Spot_EN", "Spot_FI", "GPS_Lat", "GPS_Lon", "Water_Temp_C", "Pike_Length_cm", "Clarity_EN", "Depth", "Lure", "Color", "Wind_ms", "Wind_Dir", "Clouds_pct", "Pressure_hPa", "Notes"];
-    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = entries.map(e => [
-      e.timestamp, e.zone, e.spotEn, e.spotFi,
-      e.gpsFix ? e.gpsFix.lat : "", e.gpsFix ? e.gpsFix.lon : "",
-      e.waterTemp, e.fishLen, e.clarityEn, e.depth, e.lure, e.color,
-      e.weather ? e.weather.windSpeed : "", e.weather ? e.weather.windDir : "",
-      e.weather ? e.weather.clouds : "", e.weather ? e.weather.pressure : "",
-      e.notes
-    ].map(esc).join(","));
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
-    const csv = "﻿" + [headers.join(","), ...rows].join("
-");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  function copySummary() {
+    const logs = loadLogs();
+    const lines = ["=== FFA2027 KINGLUOTO SCOUT LOG ==="];
+    logs.forEach((l) => {
+      const fish = l.fishLen > 0 ? ` | PIKE: ${l.fishLen} cm` : "";
+      const wx = l.weather ? ` | Wind: ${l.weather.windSpeed}m/s ${l.weather.windCompass || ""}, Cloud: ${l.weather.cloud}%` : "";
+      lines.push(`• [${l.timestamp.slice(0, 16).replace("T", " ")}] ${l.spotEn} | Water: ${l.waterTemp}°C${fish} | Lure: ${l.lure || "-"} (${l.color || "-"})${wx} | ${l.notes || ""}`);
+    });
+    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+      $("saveStatus").textContent = I18N[currentLang].copiedOk;
+    });
+  }
+
+  function downloadCsv() {
+    const logs = loadLogs();
+    const headers = ["entry_key", "timestamp", "zone", "spot_en", "spot_fi", "water_temp", "fish_len", "depth", "lure", "color", "clarity_en", "air_temp", "wind_ms", "wind_dir", "cloud_pct", "pressure_hpa", "notes"];
+    const rows = [headers.join(",")];
+
+    logs.forEach((l) => {
+      const w = l.weather || {};
+      const vals = [
+        l.entryKey, l.timestamp, l.zone, l.spotEn, l.spotFi, l.waterTemp, l.fishLen,
+        l.depth, l.lure, l.color, l.clarityEn, w.airTemp ?? "", w.windSpeed ?? "",
+        w.windCompass ?? "", w.cloud ?? "", w.pressure ?? "", l.notes
+      ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`);
+      rows.push(vals.join(","));
+    });
+
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `FFA2027_Kingluoto_Scout_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `FFA2027_Kingluoto_Logs_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
 
-  // Initialize UI immediately so dropdowns & buttons always work even if external scripts fail
-  setLang(currentLang);
-  fetchWeather(false);
+  function switchTab(tab) {
+    const isLog = tab === "log";
+    $("viewLog").classList.toggle("active", isLog);
+    $("viewAdvisor").classList.toggle("active", !isLog);
+    $("tabLog").classList.toggle("active", isLog);
+    $("tabAdvisor").classList.toggle("active", !isLog);
+  }
+
+  // Expose lightweight bridge for cloud-sync.js and future advisor.js
+  window.FishingFriend = {
+    SPOTS,
+    getLogs: loadLogs,
+    setLogs: saveLogs,
+    getLang: () => currentLang,
+    getWeather: () => currentWx,
+    setSyncStatus: (msg) => { $("syncStatus").textContent = msg; }
+  };
+
+  // Bind all event listeners cleanly
+  $("btnEn").addEventListener("click", () => applyLanguage("en"));
+  $("btnFi").addEventListener("click", () => applyLanguage("fi"));
+  $("spotSelect").addEventListener("change", toggleCustomSpot);
+  $("waterTemp").addEventListener("input", updateRegimeBanner);
+  $("btnRefreshWx").addEventListener("click", fetchWeather);
+  $("btnGps").addEventListener("click", () => detectGps(false));
+  $("btnSave").addEventListener("click", handleSave);
+  $("btnCopy").addEventListener("click", copySummary);
+  $("btnCsv").addEventListener("click", downloadCsv);
+  $("tabLog").addEventListener("click", () => switchTab("log"));
+  $("tabAdvisor").addEventListener("click", () => switchTab("advisor"));
+  $("btnSyncNow").addEventListener("click", () => {
+    if (window.FFCloud && typeof window.FFCloud.syncNow === "function") {
+      window.FFCloud.syncNow();
+    }
+  });
+
+  // Boot immediately
+  applyLanguage(currentLang);
+  fetchWeather();
+  detectGps(true);
+  if (window.FFCloud && typeof window.FFCloud.syncNow === "function") {
+    window.FFCloud.syncNow();
+  }
+})();
 </script>
-<script src="advisor.js?v=ffa2027_2" defer></script>
-<script src="cloud-sync.js?v=ffa2027_2" defer></script>
 </body>
 </html>
