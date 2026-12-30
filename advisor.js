@@ -13,214 +13,22 @@
   let hasFittedInitialBounds = false;
 
   const SPOT_PROFILES = {
-    S01: {
-      zone: "A",
-      distNm: "0.2 NM",
-      exposed: ["N", "NW", "W"],
-      sheltered: ["E", "SE", "S"],
-      coldBase: 88,
-      warmBase: 82,
-      summerBase: 74,
-      depthEn: "1.2–3.2 m",
-      depthFi: "1,2–3,2 m",
-      tacticEn: "Fan-cast shallow weed-to-rock transitions with slow-sinking jerkbaits or 18–22 cm shads.",
-      tacticFi: "Heitä viuhkana kasvuston ja kivikon rajaa hitaasti uppoavilla jerkeillä tai 18–22 cm kumeilla."
-    },
-    S02: {
-      zone: "A",
-      distNm: "0.2 NM",
-      exposed: ["E", "NE", "SE"],
-      sheltered: ["W", "NW", "SW"],
-      coldBase: 76,
-      warmBase: 74,
-      summerBase: 72,
-      depthEn: "1.5–3.5 m",
-      depthFi: "1,5–3,5 m",
-      tacticEn: "Drift with the strait flow and work mid-channel bladderwrack patches.",
-      tacticFi: "Ajelehdi salmen virran mukana ja kalasta keskiväylän rakkolevälaikut."
-    },
-    S03: {
-      zone: "A",
-      distNm: "0.5 NM",
-      exposed: ["W", "SW", "NW"],
-      sheltered: ["E", "NE"],
-      coldBase: 92,
-      warmBase: 84,
-      summerBase: 78,
-      depthEn: "1.0–2.8 m",
-      depthFi: "1,0–2,8 m",
-      tacticEn: "Prime cold-water staging funnel; pause twitchbaits 3–5s outside reed points.",
-      tacticFi: "Huippupaikka kylmään veteen; pysäytä twitchbaitit 3–5 s ruovikonkärkien edustalla."
-    },
-    S04: {
-      zone: "A",
-      distNm: "0.6 NM",
-      exposed: ["S", "SE", "E"],
-      sheltered: ["N", "NW", "W"],
-      coldBase: 75,
-      warmBase: 77,
-      summerBase: 75,
-      depthEn: "2.0–4.2 m",
-      depthFi: "2,0–4,2 m",
-      tacticEn: "Keep boat over 5 m and cast shallow onto the 2 m rock shelf, working lures down-slope.",
-      tacticFi: "Pidä vene 5 m vedessä ja heitä matalaan 2 m kivikkoon uittaen viehettä rinnettä alas."
-    },
-    S05: {
-      zone: "A",
-      distNm: "0.6 NM",
-      exposed: ["N", "NW", "W"],
-      sheltered: ["S", "SE", "E"],
-      coldBase: 74,
-      warmBase: 78,
-      summerBase: 76,
-      depthEn: "1.8–3.8 m",
-      depthFi: "1,8–3,8 m",
-      tacticEn: "Target the leeward side of submerged humps where baitfish stack out of current.",
-      tacticFi: "Kalasta vedenalaisten pakkojen suojanpuoli, johon syöttikala kerääntyy."
-    },
-    S06: {
-      zone: "A",
-      distNm: "0.5 NM",
-      exposed: ["S", "SW", "SE"],
-      sheltered: ["N", "NE"],
-      coldBase: 72,
-      warmBase: 75,
-      summerBase: 77,
-      depthEn: "2.2–4.5 m",
-      depthFi: "2,2–4,5 m",
-      tacticEn: "Work channel shoulders with 20–24 cm paddle-tail shads on 10–15 g heads.",
-      tacticFi: "Haravoi väylän penkkoja 20–24 cm lapiopyrstökumeilla (10–15 g pää)."
-    },
-    S07: {
-      zone: "A",
-      distNm: "0.7 NM",
-      exposed: ["S", "SW"],
-      sheltered: ["N", "NW", "NE", "E"],
-      coldBase: 86,
-      warmBase: 73,
-      summerBase: 68,
-      depthEn: "0.8–2.2 m",
-      depthFi: "0,8–2,2 m",
-      tacticEn: "Best in cold water or heavy northerly wind; fish shallow weed pockets slowly.",
-      tacticFi: "Parhaimmillaan kylmässä vedessä tai kovalla pohjoistuulella; kalasta matalat taskut hitaasti."
-    },
-    S08: {
-      zone: "B",
-      distNm: "1.1 NM",
-      exposed: ["W", "SW", "NW"],
-      sheltered: ["E", "SE"],
-      coldBase: 80,
-      warmBase: 91,
-      summerBase: 86,
-      depthEn: "2.0–4.8 m",
-      depthFi: "2,0–4,8 m",
-      tacticEn: "Top post-spawn highway; cast parallel to the 2.5–3.5 m bladderwrack edge.",
-      tacticFi: "Huippuluokan siirtymäreitti; heitä 2,5–3,5 m rakkoleväpenkan suuntaisesti."
-    },
-    S09: {
-      zone: "B",
-      distNm: "1.1 NM",
-      exposed: ["E", "NE", "SE"],
-      sheltered: ["W", "SW", "NW"],
-      coldBase: 82,
-      warmBase: 90,
-      summerBase: 84,
-      depthEn: "1.8–4.0 m",
-      depthFi: "1,8–4,0 m",
-      tacticEn: "Long drifts across the shelf; spinnerbaits and gliders excel over mixed rock/weed.",
-      tacticFi: "Pitkät ajelehtimiset penkan yli; spinnerbaitit ja liukujerkit toimivat kivikon ja kasvuston päällä."
-    },
-    S10: {
-      zone: "B",
-      distNm: "1.1 NM",
-      exposed: ["N", "NW", "NE"],
-      sheltered: ["S", "SW", "SE"],
-      coldBase: 73,
-      warmBase: 81,
-      summerBase: 80,
-      depthEn: "2.0–4.5 m",
-      depthFi: "2,0–4,5 m",
-      tacticEn: "Focus on windward reef tips where current pushes baitfish into ambush zones.",
-      tacticFi: "Keskity tuulenpuolen riutankärkiin, joihin virtaus painaa syöttikalaa."
-    },
-    S11: {
-      zone: "B",
-      distNm: "1.0 NM",
-      exposed: ["S", "SE", "SW"],
-      sheltered: ["N", "NW", "NE"],
-      coldBase: 75,
-      warmBase: 80,
-      summerBase: 78,
-      depthEn: "1.8–3.8 m",
-      depthFi: "1,8–3,8 m",
-      tacticEn: "Reliable shelter in strong southerly gales; work both island shorelines systematically.",
-      tacticFi: "Varma suojapaikka kovalla etelätuulella; kalasta molemmat saarenrannat tarkasti."
-    },
-    S12: {
-      zone: "B",
-      distNm: "1.6 NM",
-      exposed: ["S", "SE", "E"],
-      sheltered: ["N", "NW", "W"],
-      coldBase: 79,
-      warmBase: 79,
-      summerBase: 74,
-      depthEn: "1.2–3.0 m",
-      depthFi: "1,2–3,0 m",
-      tacticEn: "Cover water quickly with shallow-running shads or spinnerbaits over 1.5–2.5 m flats.",
-      tacticFi: "Haravoi aluetta nopeasti matalauintisilla kumeilla tai spinnerbaiteilla 1,5–2,5 m matalikolla."
-    },
-    S13: {
-      zone: "C",
-      distNm: "2.2 NM",
-      exposed: ["W", "SW", "NW", "N"],
-      sheltered: ["E", "SE"],
-      coldBase: 68,
-      warmBase: 89,
-      summerBase: 93,
-      depthEn: "3.0–6.5 m",
-      depthFi: "3,0–6,5 m",
-      tacticEn: "Big-fish magnet in warm/summer water; count down 22–26 cm shads along the 4–5 m break.",
-      tacticFi: "Suurhaukien magneetti lämpimässä/kesävedessä; upota 22–26 cm kumeja 4–5 m penkkaan."
-    },
-    S14: {
-      zone: "C",
-      distNm: "1.9 NM",
-      exposed: ["N", "NW", "W"],
-      sheltered: ["S", "SE", "E"],
-      coldBase: 72,
-      warmBase: 88,
-      summerBase: 90,
-      depthEn: "2.5–5.5 m",
-      depthFi: "2,5–5,5 m",
-      tacticEn: "Position up-current and swing heavy softbaits across the deep strait throat.",
-      tacticFi: "Ankkuroi tai jarruta ylävirtaan ja uita painavia kumeja salmen nielun poikki."
-    },
-    S15: {
-      zone: "C",
-      distNm: "2.4 NM",
-      exposed: ["W", "NW", "N", "E"],
-      sheltered: ["S", "SW"],
-      coldBase: 66,
-      warmBase: 83,
-      summerBase: 87,
-      depthEn: "2.5–5.5 m",
-      depthFi: "2,5–5,5 m",
-      tacticEn: "Target current seams and rocky points on the downwind end of the channel.",
-      tacticFi: "Kalasta virran saumat ja kallioiset niemenkärjet väylän tuulenpuoleisessa päässä."
-    },
-    S16: {
-      zone: "C",
-      distNm: "1.9 NM",
-      exposed: ["S", "SE", "SW"],
-      sheltered: ["N", "NW", "NE"],
-      coldBase: 70,
-      warmBase: 82,
-      summerBase: 85,
-      depthEn: "2.2–5.0 m",
-      depthFi: "2,2–5,0 m",
-      tacticEn: "Ideal on moderate N/NW winds; work the 3–4.5 m break with weighted shads.",
-      tacticFi: "Ihanteellinen pohjois-/luoteistuulella; kalasta 3–4,5 m penkka painotetuilla kumeilla."
-    }
+    S01: { zone: "A", distNm: "0.2 NM", exposed: ["N", "NW", "W"], sheltered: ["E", "SE", "S"], coldBase: 88, warmBase: 82, summerBase: 74, depthEn: "1.2–3.2 m", depthFi: "1,2–3,2 m", tacticEn: "Fan-cast shallow weed-to-rock transitions with slow-sinking jerkbaits or 18–22 cm shads.", tacticFi: "Heitä viuhkana kasvuston ja kivikon rajaa hitaasti uppoavilla jerkeillä tai 18–22 cm kumeilla." },
+    S02: { zone: "A", distNm: "0.2 NM", exposed: ["E", "NE", "SE"], sheltered: ["W", "NW", "SW"], coldBase: 76, warmBase: 74, summerBase: 72, depthEn: "1.5–3.5 m", depthFi: "1,5–3,5 m", tacticEn: "Drift with the strait flow and work mid-channel bladderwrack patches.", tacticFi: "Ajelehdi salmen virran mukana ja kalasta keskiväylän rakkolevälaikut." },
+    S03: { zone: "A", distNm: "0.5 NM", exposed: ["W", "SW", "NW"], sheltered: ["E", "NE"], coldBase: 92, warmBase: 84, summerBase: 78, depthEn: "1.0–2.8 m", depthFi: "1,0–2,8 m", tacticEn: "Prime cold-water staging funnel; pause twitchbaits 3–5s outside reed points.", tacticFi: "Huippupaikka kylmään veteen; pysäytä twitchbaitit 3–5 s ruovikonkärkien edustalla." },
+    S04: { zone: "A", distNm: "0.6 NM", exposed: ["S", "SE", "E"], sheltered: ["N", "NW", "W"], coldBase: 75, warmBase: 77, summerBase: 75, depthEn: "2.0–4.2 m", depthFi: "2,0–4,2 m", tacticEn: "Keep boat over 5 m and cast shallow onto the 2 m rock shelf, working lures down-slope.", tacticFi: "Pidä vene 5 m vedessä ja heitä matalaan 2 m kivikkoon uittaen viehettä rinnettä alas." },
+    S05: { zone: "A", distNm: "0.6 NM", exposed: ["N", "NW", "W"], sheltered: ["S", "SE", "E"], coldBase: 74, warmBase: 78, summerBase: 76, depthEn: "1.8–3.8 m", depthFi: "1,8–3,8 m", tacticEn: "Target the leeward side of submerged humps where baitfish stack out of current.", tacticFi: "Kalasta vedenalaisten pakkojen suojanpuoli, johon syöttikala kerääntyy." },
+    S06: { zone: "A", distNm: "0.5 NM", exposed: ["S", "SW", "SE"], sheltered: ["N", "NE"], coldBase: 72, warmBase: 75, summerBase: 77, depthEn: "2.2–4.5 m", depthFi: "2,2–4,5 m", tacticEn: "Work channel shoulders with 20–24 cm paddle-tail shads on 10–15 g heads.", tacticFi: "Haravoi väylän penkkoja 20–24 cm lapiopyrstökumeilla (10–15 g pää)." },
+    S07: { zone: "A", distNm: "0.7 NM", exposed: ["S", "SW"], sheltered: ["N", "NW", "NE", "E"], coldBase: 86, warmBase: 73, summerBase: 68, depthEn: "0.8–2.2 m", depthFi: "0,8–2,2 m", tacticEn: "Best in cold water or heavy northerly wind; fish shallow weed pockets slowly.", tacticFi: "Parhaimmillaan kylmässä vedessä tai kovalla pohjoistuulella; kalasta matalat taskut hitaasti." },
+    S08: { zone: "B", distNm: "1.1 NM", exposed: ["W", "SW", "NW"], sheltered: ["E", "SE"], coldBase: 80, warmBase: 91, summerBase: 86, depthEn: "2.0–4.8 m", depthFi: "2,0–4,8 m", tacticEn: "Top post-spawn highway; cast parallel to the 2.5–3.5 m bladderwrack edge.", tacticFi: "Huippuluokan siirtymäreitti; heitä 2,5–3,5 m rakkoleväpenkan suuntaisesti." },
+    S09: { zone: "B", distNm: "1.1 NM", exposed: ["E", "NE", "SE"], sheltered: ["W", "SW", "NW"], coldBase: 82, warmBase: 90, summerBase: 84, depthEn: "1.8–4.0 m", depthFi: "1,8–4,0 m", tacticEn: "Long drifts across the shelf; spinnerbaits and gliders excel over mixed rock/weed.", tacticFi: "Pitkät ajelehtimiset penkan yli; spinnerbaitit ja liukujerkit toimivat kivikon ja kasvuston päällä." },
+    S10: { zone: "B", distNm: "1.1 NM", exposed: ["N", "NW", "NE"], sheltered: ["S", "SW", "SE"], coldBase: 73, warmBase: 81, summerBase: 80, depthEn: "2.0–4.5 m", depthFi: "2,0–4,5 m", tacticEn: "Focus on windward reef tips where current pushes baitfish into ambush zones.", tacticFi: "Keskity tuulenpuolen riutankärkiin, joihin virtaus painaa syöttikalaa." },
+    S11: { zone: "B", distNm: "1.0 NM", exposed: ["S", "SE", "SW"], sheltered: ["N", "NW", "NE"], coldBase: 75, warmBase: 80, summerBase: 78, depthEn: "1.8–3.8 m", depthFi: "1,8–3,8 m", tacticEn: "Reliable shelter in strong southerly gales; work both island shorelines systematically.", tacticFi: "Varma suojapaikka kovalla etelätuulella; kalasta molemmat saarenrannat tarkasti." },
+    S12: { zone: "B", distNm: "1.6 NM", exposed: ["S", "SE", "E"], sheltered: ["N", "NW", "W"], coldBase: 79, warmBase: 79, summerBase: 74, depthEn: "1.2–3.0 m", depthFi: "1,2–3,0 m", tacticEn: "Cover water quickly with shallow-running shads or spinnerbaits over 1.5–2.5 m flats.", tacticFi: "Haravoi aluetta nopeasti matalauintisilla kumeilla tai spinnerbaiteilla 1,5–2,5 m matalikolla." },
+    S13: { zone: "C", distNm: "2.2 NM", exposed: ["W", "SW", "NW", "N"], sheltered: ["E", "SE"], coldBase: 68, warmBase: 89, summerBase: 93, depthEn: "3.0–6.5 m", depthFi: "3,0–6,5 m", tacticEn: "Big-fish magnet in warm/summer water; count down 22–26 cm shads along the 4–5 m break.", tacticFi: "Suurhaukien magneetti lämpimässä/kesävedessä; upota 22–26 cm kumeja 4–5 m penkkaan." },
+    S14: { zone: "C", distNm: "1.9 NM", exposed: ["N", "NW", "W"], sheltered: ["S", "SE", "E"], coldBase: 72, warmBase: 88, summerBase: 90, depthEn: "2.5–5.5 m", depthFi: "2,5–5,5 m", tacticEn: "Position up-current and swing heavy softbaits across the deep strait throat.", tacticFi: "Ankkuroi tai jarruta ylävirtaan ja uita painavia kumeja salmen nielun poikki." },
+    S15: { zone: "C", distNm: "2.4 NM", exposed: ["W", "NW", "N", "E"], sheltered: ["S", "SW"], coldBase: 66, warmBase: 83, summerBase: 87, depthEn: "2.5–5.5 m", depthFi: "2,5–5,5 m", tacticEn: "Target current seams and rocky points on the downwind end of the channel.", tacticFi: "Kalasta virran saumat ja kallioiset niemenkärjet väylän tuulenpuoleisessa päässä." },
+    S16: { zone: "C", distNm: "1.9 NM", exposed: ["S", "SE", "SW"], sheltered: ["N", "NW", "NE"], coldBase: 70, warmBase: 82, summerBase: 85, depthEn: "2.2–5.0 m", depthFi: "2,2–5,0 m", tacticEn: "Ideal on moderate N/NW winds; work the 3–4.5 m break with weighted shads.", tacticFi: "Ihanteellinen pohjois-/luoteistuulella; kalasta 3–4,5 m penkka painotetuilla kumeilla." }
   };
 
   const TXT = {
@@ -370,7 +178,6 @@
       .map((s) => {
         const p = SPOT_PROFILES[s.id];
         let score = regime === "cold" ? p.coldBase : (regime === "summer" ? p.summerBase : p.warmBase);
-
         if (s.top) score += 3;
 
         if (windDir) {
@@ -432,15 +239,14 @@
       ).addTo(mapInstance);
     } else {
       baseTileLayer = window.L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        { maxZoom: 18, subdomains: "abcd", attribution: "OSM" }
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 18, attribution: "OSM" }
       ).addTo(mapInstance);
     }
 
-    // OpenSeaMap nautical marks overlay (fairways, buoys, hazards)
     seamarkLayer = window.L.tileLayer(
       "https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png",
-      { maxZoom: 18, opacity: 0.9, attribution: "OpenSeaMap" }
+      { maxZoom: 18, opacity: 0.95, attribution: "OpenSeaMap" }
     ).addTo(mapInstance);
   }
 
@@ -465,12 +271,11 @@
     markersLayer.clearLayers();
     const boundsPts = [];
 
-    // 1. Base Dock marker
     const baseSpot = (window.FishingFriend.SPOTS || []).find((s) => s.id === "BASE");
     if (baseSpot && baseSpot.lat != null) {
       const baseIcon = window.L.divIcon({
         className: "",
-        html: `<div style="background:#334155;color:#f8fafc;border:1.5px solid #94a3b8;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:800;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.6);">B</div>`,
+        html: `<div style="background:#1e293b;color:#f8fafc;border:2px solid #f8fafc;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:800;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.75);">B</div>`,
         iconSize: [20, 18],
         iconAnchor: [10, 9]
       });
@@ -479,7 +284,6 @@
         .addTo(markersLayer);
     }
 
-    // 2. All 16 Spots (Top 4 highlighted with numbered badges; others subtle tappable dots)
     scoredSpots.forEach((item) => {
       const s = item.spot;
       const p = item.profile;
@@ -493,8 +297,8 @@
       if (isTop4) boundsPts.push([s.lat, s.lon]);
 
       const markerHtml = isTop4
-        ? `<div style="background:${item.rank === 1 ? "#22c55e" : "#0284c7"};color:#fff;border:2px solid #fff;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-shadow:0 0 12px rgba(56,189,248,0.85);">#${item.rank}</div>`
-        : `<div style="background:rgba(148,163,184,0.45);border:1.5px solid #cbd5e1;border-radius:999px;width:11px;height:11px;"></div>`;
+        ? `<div style="background:${item.rank === 1 ? "#16a34a" : "#0284c7"};color:#fff;border:2.5px solid #fff;border-radius:999px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,0.7);">#${item.rank}</div>`
+        : `<div style="background:#1e293b;border:2px solid #ffffff;border-radius:999px;width:11px;height:11px;box-shadow:0 1px 4px rgba(0,0,0,0.7);"></div>`;
 
       const icon = window.L.divIcon({
         className: "",
@@ -525,23 +329,22 @@
       }
     });
 
-    // 3. Current Boat GPS Position
     if (gpsFix && gpsFix.lat != null && gpsFix.lon != null) {
       boundsPts.push([gpsFix.lat, gpsFix.lon]);
 
       if (gpsFix.acc && gpsFix.acc > 0) {
         window.L.circle([gpsFix.lat, gpsFix.lon], {
           radius: Math.min(gpsFix.acc, 150),
-          color: "#38bdf8",
-          weight: 1,
+          color: "#0284c7",
+          weight: 1.5,
           fillColor: "#38bdf8",
-          fillOpacity: 0.15
+          fillOpacity: 0.2
         }).addTo(markersLayer);
       }
 
       const youIcon = window.L.divIcon({
         className: "",
-        html: `<div style="background:#38bdf8;border:2.5px solid #ffffff;border-radius:999px;width:16px;height:16px;box-shadow:0 0 12px #38bdf8;"></div>`,
+        html: `<div style="background:#ef4444;border:2.5px solid #ffffff;border-radius:999px;width:16px;height:16px;box-shadow:0 0 10px rgba(0,0,0,0.8);"></div>`,
         iconSize: [16, 16],
         iconAnchor: [8, 8]
       });
@@ -590,7 +393,6 @@
       regimeNote = dict.regimeSummerNote;
     }
 
-    // Build header & lure call without destroying #advisorMap if already mounted
     let topBlock = document.getElementById("advTopBlock");
     if (!topBlock) {
       container.innerHTML = `
