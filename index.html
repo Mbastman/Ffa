@@ -94,7 +94,7 @@
   <header>
     <div>
       <h1 id="hdrTitle">HK Open 2027 — Kingluoto Scout</h1>
-      <div class="sub" id="hdrSub">3.0 NM Base (60°20.52'N, 21°56.25'E) • Offline + Cloud Sync</div>
+      <div class="sub" id="hdrSub">3.0 NM Base (60°20.52'N, 21°56.25'E) • FFA2027 Live Cloud</div>
     </div>
     <div class="lang-toggle">
       <button type="button" class="lang-btn active" id="btnEn" onclick="setLang('en')">EN</button>
@@ -221,7 +221,7 @@
   const I18N = {
     en: {
       hdrTitle: "HK Open 2027 — Kingluoto Scout",
-      hdrSub: "3.0 NM Base (60°20.52'N, 21°56.25'E) • Offline + Cloud Sync",
+      hdrSub: "3.0 NM Base (60°20.52'N, 21°56.25'E) • FFA2027 Live Cloud",
       tabLog: "📝 Scout Log",
       tabAdv: "🧭 Spot Advisor",
       secNew: "New Spot / Catch Log",
@@ -264,7 +264,7 @@
     },
     fi: {
       hdrTitle: "HK Open 2027 — Kingluoto Scout",
-      hdrSub: "3,0 mpk tukikohta (60°20.52'N, 21°56.25'E) • Offline + Pilvisynkronointi",
+      hdrSub: "3,0 mpk tukikohta (60°20.52'N, 21°56.25'E) • FFA2027 Pilvi",
       tabLog: "📝 Kalapäiväkirja",
       tabAdv: "🧭 Ottipaikkaopas",
       secNew: "Uusi paikka- / saaliskirjaus",
@@ -318,7 +318,6 @@
 
   try { liveWeather = JSON.parse(localStorage.getItem(WX_KEY) || "null"); } catch (e) {}
 
-  // Shared API for advisor.js and cloud-sync.js plugins
   window.HK27 = {
     SPOTS,
     STORAGE_KEY,
@@ -608,7 +607,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `HK_Open_2027_Kingluoto_Scout_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `FFA2027_Kingluoto_Scout_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -618,7 +617,7 @@
   setLang(currentLang);
   fetchWeather(false);
 </script>
-<script src="advisor.js"></script>
-<script src="cloud-sync.js"></script>
+<script src="advisor.js?v=ffa2027"></script>
+<script src="cloud-sync.js?v=ffa2027"></script>
 </body>
 </html>

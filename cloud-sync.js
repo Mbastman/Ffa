@@ -1,53 +1,50 @@
-// HK Open 2027 — Google Sheets 2-Way Cloud Sync Plugin (Target Sheet: FFA2027)
+// HK Open 2027 — Supabase 2-Way Cloud Sync Plugin (Table: ffa2027_logs)
 (function () {
-  const TARGET_SHEET_NAME = "FFA2027";
-  const SHEET_URL_KEY = "ffa2027_google_sheet_webapp_url";
-  const SYNCED_KEYS_SET = "ffa2027_previously_synced_keys";
-  const PENDING_DELETES_SET = "ffa2027_pending_delete_keys";
+  const DEFAULT_SUPABASE_URL = "https://yqjffpugztnigrjsxsut.supabase.co";
+  const DEFAULT_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxamZmcHVnenRuaWdyanN4c3V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MjgxNTAsImV4cCI6MjExNDIwNDE1MH0.9d7JROQazc_G1wN7vUsj5NByoC0VklUpz8j62nWt3So";
+  const TABLE_NAME = "ffa2027_logs";
+
+  const SYNCED_KEYS_SET = "ffa2027_sb_synced_keys";
+  const PENDING_DELETES_SET = "ffa2027_sb_pending_deletes";
 
   const SYNC_I18N = {
     en: {
-      cardTitle: "☁️ Google Sheets Sync (FFA2027)",
-      cardSub: "Paste your Google Apps Script Web App URL once. Catches, edits, and deletions sync 2-way with the FFA2027 sheet tab.",
-      phUrl: "https://script.google.com/macros/s/.../exec",
-      btnSaveUrl: "Save URL",
-      btnSyncNow: "🔄 Sync FFA2027",
-      statusNoUrl: "Not connected — running offline in browser storage.",
+      cardTitle: "☁️ FFA2027 Live Cloud Sync (Supabase)",
+      cardSub: "Pre-configured for your team. Catches, spot checks, and deletions sync automatically across all phones.",
+      btnSyncNow: "🔄 Sync Now",
+      statusSyncing: "Syncing with FFA2027 database...",
       statusReady: "Connected (FFA2027) • Last sync: {time}",
-      statusSyncing: "Syncing 2-way with FFA2027...",
-      statusPushed: "FFA2027 Synced! +{pushed} added, {total} rows{delNote}.",
+      statusPushed: "Synced! +{pushed} added, {total} total{delNote}.",
       statusDelPart: " ({del} deleted)",
-      statusError: "Sync failed (offline or invalid Web App URL).",
-      toastSavedUrl: "FFA2027 Sheet URL saved!"
+      statusError: "Offline / sync delayed (saved locally on phone)."
     },
     fi: {
-      cardTitle: "☁️ Google Sheets -synkronointi (FFA2027)",
-      cardSub: "Liitä Google Apps Script Web App -osoite kerran. Kirjaukset, muokkaukset ja poistot päivittyvät 2-suuntaisesti FFA2027-välilehdelle.",
-      phUrl: "https://script.google.com/macros/s/.../exec",
-      btnSaveUrl: "Tallenna osoite",
-      btnSyncNow: "🔄 Synkronoi FFA2027",
-      statusNoUrl: "Ei yhdistetty — tallentaa vain laitteen muistiin.",
+      cardTitle: "☁️ FFA2027 Pilvisynkronointi (Supabase)",
+      cardSub: "Valmiiksi yhdistetty tiimillesi. Saaliit, paikat ja poistot synkronoituvat automaattisesti kaikille puhelimille.",
+      btnSyncNow: "🔄 Synkronoi nyt",
+      statusSyncing: "Synkronoidaan FFA2027-tietokantaan...",
       statusReady: "Yhdistetty (FFA2027) • Viimeisin: {time}",
-      statusSyncing: "Synkronoidaan FFA2027-taulukkoon...",
-      statusPushed: "FFA2027 synkronoitu! +{pushed} lisätty, {total} riviä{delNote}.",
+      statusPushed: "Synkronoitu! +{pushed} lisätty, {total} yhteensä{delNote}.",
       statusDelPart: " ({del} poistettu)",
-      statusError: "Synkronointi epäonnistui (ei verkkoa tai virheellinen osoite).",
-      toastSavedUrl: "FFA2027-taulukon osoite tallennettu!"
+      statusError: "Ei verkkoa / synkronointi viivästyi (tallennettu puhelimeen)."
     }
   };
 
   let lastSyncTime = null;
+  let isSyncing = false;
 
-  function getSheetUrl() {
-    // Migrate legacy URL key seamlessly if present
-    const current = (localStorage.getItem(SHEET_URL_KEY) || "").trim();
-    if (current) return current;
-    const legacy = (localStorage.getItem("hk27_google_sheet_webapp_url") || "").trim();
-    if (legacy) {
-      localStorage.setItem(SHEET_URL_KEY, legacy);
-      return legacy;
-    }
-    return "";
+  function getBaseEndpoint() {
+    const cleanBase = DEFAULT_SUPABASE_URL.replace(/\/rest\/v1\/?$/i, "").replace(/\/$/, "");
+    return `${cleanBase}/rest/v1/${TABLE_NAME}`;
+  }
+
+  function getHeaders(extra = {}) {
+    return {
+      "apikey": DEFAULT_SUPABASE_KEY,
+      "Authorization": `Bearer ${DEFAULT_SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      ...extra
+    };
   }
 
   function entryKey(e) {
@@ -75,6 +72,49 @@
     saveStoredSet(SYNCED_KEYS_SET, known);
   }
 
+  function toDbRow(e) {
+    return {
+      entry_key: entryKey(e),
+      uid: Number(e.uid) || Date.now(),
+      timestamp: e.timestamp,
+      spot_id: String(e.spotId || "1"),
+      zone: String(e.zone || "A"),
+      spot_en: String(e.spotEn || ""),
+      spot_fi: String(e.spotFi || ""),
+      gps_fix: e.gpsFix || null,
+      water_temp: Number(e.waterTemp) || 0,
+      fish_len: parseInt(e.fishLen, 10) || 0,
+      clarity_en: String(e.clarityEn || ""),
+      clarity_fi: String(e.clarityFi || ""),
+      depth: String(e.depth || ""),
+      lure: String(e.lure || ""),
+      color: String(e.color || ""),
+      notes: String(e.notes || ""),
+      weather: e.weather || null
+    };
+  }
+
+  function fromDbRow(r) {
+    return {
+      uid: Number(r.uid) || Date.now(),
+      timestamp: r.timestamp,
+      spotId: String(r.spot_id || "1"),
+      zone: String(r.zone || "A"),
+      spotEn: String(r.spot_en || ""),
+      spotFi: String(r.spot_fi || ""),
+      gpsFix: r.gps_fix || null,
+      waterTemp: Number(r.water_temp) || 0,
+      fishLen: parseInt(r.fish_len, 10) || 0,
+      clarityEn: String(r.clarity_en || ""),
+      clarityFi: String(r.clarity_fi || ""),
+      depth: String(r.depth || ""),
+      lure: String(r.lure || ""),
+      color: String(r.color || ""),
+      notes: String(r.notes || ""),
+      weather: r.weather || null
+    };
+  }
+
   function injectSyncCard() {
     const viewLog = document.getElementById("viewLog");
     if (!viewLog || document.getElementById("cloudSyncCard")) return;
@@ -85,10 +125,6 @@
     card.innerHTML = `
       <h2 id="csTitle"></h2>
       <p id="csSub" style="font-size:12px; color:var(--muted); margin:0 0 10px 0;"></p>
-      <div style="display:flex; gap:6px; margin-bottom:8px;">
-        <input type="url" id="csUrlInput" style="font-size:13px; padding:9px 10px;" />
-        <button type="button" class="btn-mini" id="csSaveBtn" onclick="saveGoogleSheetUrl()"></button>
-      </div>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span id="csStatus" style="font-size:11px; color:var(--accent);"></span>
         <button type="button" class="btn-mini" id="csSyncBtn" onclick="syncWithGoogleSheet(true)"></button>
@@ -99,7 +135,6 @@
     if (hint) viewLog.insertBefore(card, hint);
     else viewLog.appendChild(card);
 
-    document.getElementById("csUrlInput").value = getSheetUrl();
     updateSyncCardLabels();
   }
 
@@ -111,97 +146,94 @@
 
     titleEl.textContent = t.cardTitle;
     document.getElementById("csSub").textContent = t.cardSub;
-    document.getElementById("csUrlInput").placeholder = t.phUrl;
-    document.getElementById("csSaveBtn").textContent = t.btnSaveUrl;
     document.getElementById("csSyncBtn").textContent = t.btnSyncNow;
 
-    const url = getSheetUrl();
     const statusEl = document.getElementById("csStatus");
-    if (!url) statusEl.textContent = t.statusNoUrl;
-    else if (lastSyncTime) statusEl.textContent = t.statusReady.replace("{time}", lastSyncTime);
-    else statusEl.textContent = t.statusReady.replace("{time}", "-");
+    statusEl.textContent = t.statusReady.replace("{time}", lastSyncTime || "-");
   }
 
-  window.saveGoogleSheetUrl = function () {
-    const val = (document.getElementById("csUrlInput").value || "").trim();
-    localStorage.setItem(SHEET_URL_KEY, val);
-    localStorage.removeItem(SYNCED_KEYS_SET);
-    localStorage.removeItem(PENDING_DELETES_SET);
-    const lang = (window.HK27 && window.HK27.getLang()) || "en";
-    const t = SYNC_I18N[lang] || SYNC_I18N.en;
-    updateSyncCardLabels();
-    if (typeof showToast === "function") showToast(t.toastSavedUrl);
-    if (val) window.syncWithGoogleSheet(true);
-  };
-
   window.syncWithGoogleSheet = async function (manual = false) {
-    const url = getSheetUrl();
-    if (!url) return;
+    if (isSyncing) return;
+    isSyncing = true;
 
     const lang = (window.HK27 && window.HK27.getLang()) || "en";
     const t = SYNC_I18N[lang] || SYNC_I18N.en;
     const statusEl = document.getElementById("csStatus");
     if (statusEl) statusEl.textContent = t.statusSyncing;
 
+    const endpoint = getBaseEndpoint();
+
     try {
       const localEntries = window.HK27.getEntries();
       const knownSynced = getStoredSet(SYNCED_KEYS_SET);
       const pendingDeletes = getStoredSet(PENDING_DELETES_SET);
 
+      // 1. Delete rows queued for deletion on this phone
+      let deletedOnServerCount = 0;
+      if (pendingDeletes.size > 0) {
+        const keysArr = Array.from(pendingDeletes);
+        const inList = keysArr.map(k => `"${k.replace(/"/g, "")}"`).join(",");
+        const delRes = await fetch(`${endpoint}?entry_key=in.(${encodeURIComponent(inList)})`, {
+          method: "DELETE",
+          headers: getHeaders({ "Prefer": "return=representation" })
+        });
+        if (!delRes.ok) throw new Error("DELETE failed");
+        const delRows = await delRes.json();
+        deletedOnServerCount = Array.isArray(delRows) ? delRows.length : keysArr.length;
+        localStorage.removeItem(PENDING_DELETES_SET);
+      }
+
+      // 2. Upsert any new local entries not yet confirmed in Supabase
       const brandNewLocal = localEntries.filter(e => {
         const k = entryKey(e);
         return !knownSynced.has(k) && !pendingDeletes.has(k);
       });
 
       let pushedCount = 0;
-      let deletedOnServerCount = 0;
-
-      if (brandNewLocal.length > 0 || pendingDeletes.size > 0) {
-        const postRes = await fetch(url, {
+      if (brandNewLocal.length > 0) {
+        const rowsToInsert = brandNewLocal.map(toDbRow);
+        const postRes = await fetch(`${endpoint}?on_conflict=entry_key`, {
           method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            sheetName: TARGET_SHEET_NAME,
-            entries: brandNewLocal,
-            deleteKeys: Array.from(pendingDeletes)
-          })
+          headers: getHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+          body: JSON.stringify(rowsToInsert)
         });
         if (!postRes.ok) throw new Error("POST failed");
-        const postData = await postRes.json();
-        pushedCount = postData.added || 0;
-        deletedOnServerCount = postData.deleted || 0;
-        if (postData.ok) {
-          localStorage.removeItem(PENDING_DELETES_SET);
-        }
+        const inserted = await postRes.json();
+        pushedCount = Array.isArray(inserted) ? inserted.length : brandNewLocal.length;
       }
 
-      const sep = url.includes("?") ? "&" : "?";
-      const getRes = await fetch(`${url}${sep}sheet=${encodeURIComponent(TARGET_SHEET_NAME)}`);
+      // 3. Fetch authoritative table from Supabase ordered newest first
+      const getRes = await fetch(`${endpoint}?select=*&order=timestamp.desc`, {
+        method: "GET",
+        headers: getHeaders()
+      });
       if (!getRes.ok) throw new Error("GET failed");
-      const getData = await getRes.json();
+      const dbRows = await getRes.json();
 
-      if (getData && getData.ok && Array.isArray(getData.entries)) {
+      if (Array.isArray(dbRows)) {
         const currentPending = getStoredSet(PENDING_DELETES_SET);
-        const sheetEntries = getData.entries.filter(e => !currentPending.has(entryKey(e)));
-        const sheetKeys = new Set(sheetEntries.map(entryKey));
+        const cloudEntries = dbRows
+          .map(fromDbRow)
+          .filter(e => !currentPending.has(entryKey(e)));
+        const cloudKeys = new Set(cloudEntries.map(entryKey));
 
-        let deletedFromSheetCount = 0;
+        let deletedFromCloudCount = 0;
         localEntries.forEach(e => {
           const k = entryKey(e);
-          if (knownSynced.has(k) && !sheetKeys.has(k)) {
-            deletedFromSheetCount++;
+          if (knownSynced.has(k) && !cloudKeys.has(k)) {
+            deletedFromCloudCount++;
           }
         });
 
         const stillUnsyncedOffline = localEntries.filter(e => {
           const k = entryKey(e);
-          return !knownSynced.has(k) && !sheetKeys.has(k) && !currentPending.has(k);
+          return !knownSynced.has(k) && !cloudKeys.has(k) && !currentPending.has(k);
         });
 
-        const combined = [...sheetEntries, ...stillUnsyncedOffline]
+        const combined = [...cloudEntries, ...stillUnsyncedOffline]
           .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-        saveStoredSet(SYNCED_KEYS_SET, sheetKeys);
+        saveStoredSet(SYNCED_KEYS_SET, cloudKeys);
         localStorage.setItem(window.HK27.STORAGE_KEY, JSON.stringify(combined));
 
         if (typeof renderEntries === "function") renderEntries();
@@ -212,12 +244,12 @@
         lastSyncTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         if (statusEl) statusEl.textContent = t.statusReady.replace("{time}", lastSyncTime);
         if (manual && typeof showToast === "function") {
-          const totalDel = deletedOnServerCount + deletedFromSheetCount;
+          const totalDel = deletedOnServerCount + deletedFromCloudCount;
           const delNote = totalDel > 0 ? t.statusDelPart.replace("{del}", totalDel) : "";
           showToast(
             t.statusPushed
               .replace("{pushed}", pushedCount)
-              .replace("{total}", sheetEntries.length)
+              .replace("{total}", cloudEntries.length)
               .replace("{delNote}", delNote)
           );
         }
@@ -225,14 +257,16 @@
     } catch (err) {
       if (statusEl) statusEl.textContent = t.statusError;
       if (manual && typeof showToast === "function") showToast(t.statusError);
+    } finally {
+      isSyncing = false;
     }
   };
 
   if (typeof window.saveEntry === "function") {
     const origSaveEntry = window.saveEntry;
-    window.saveEntry = async function () {
-      await origSaveEntry.apply(this, arguments);
-      if (getSheetUrl()) window.syncWithGoogleSheet(false);
+    window.saveEntry = function () {
+      origSaveEntry.apply(this, arguments);
+      window.syncWithGoogleSheet(false);
     };
   }
 
@@ -244,7 +278,7 @@
       origDeleteEntry.apply(this, arguments);
       if (target) {
         queueDeletionKeys([entryKey(target)]);
-        if (getSheetUrl()) window.syncWithGoogleSheet(false);
+        window.syncWithGoogleSheet(false);
       }
     };
   }
@@ -257,7 +291,7 @@
       const after = window.HK27.getEntries();
       if (before.length > 0 && after.length === 0) {
         queueDeletionKeys(before.map(entryKey));
-        if (getSheetUrl()) window.syncWithGoogleSheet(false);
+        window.syncWithGoogleSheet(false);
       }
     };
   }
@@ -271,7 +305,7 @@
       const removedKeys = before.map(entryKey).filter(k => !afterKeys.has(k));
       if (removedKeys.length > 0) {
         queueDeletionKeys(removedKeys);
-        if (getSheetUrl()) window.syncWithGoogleSheet(false);
+        window.syncWithGoogleSheet(false);
       }
     };
   }
@@ -285,5 +319,5 @@
   }
 
   injectSyncCard();
-  if (getSheetUrl()) window.syncWithGoogleSheet(false);
+  window.syncWithGoogleSheet(false);
 })();
