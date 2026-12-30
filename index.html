@@ -405,12 +405,12 @@
     </div>
   </section>
 
-  <!-- TAB 2: ADVISOR PLACEHOLDER FOR STEP 2 -->
+  <!-- TAB 2: ADVISOR -->
   <section id="viewAdvisor" class="view">
     <div id="advisorContainer" class="card">
-      <div class="card-title"><span id="lblAdvTitle">🧭 Spot Advisor (Step 2)</span></div>
+      <div class="card-title"><span id="lblAdvTitle">🧭 Spot Advisor</span></div>
       <p id="lblAdvDesc" style="color:var(--muted);font-size:0.9rem;margin:0;">
-        Core logger and Supabase sync are active in Step 1. Once you confirm everything works smoothly on your phone, we will plug in the live Spot Advisor &amp; scoring engine here in Step 2.
+        Loading Spot Advisor...
       </p>
     </div>
   </section>
@@ -422,6 +422,7 @@
 </nav>
 
 <script src="cloud-sync.js?v=1"></script>
+<script src="advisor.js?v=2a"></script>
 <script>
 (function () {
   "use strict";
@@ -481,8 +482,6 @@
       btnCsv: "⬇ CSV",
       tabLog: "📝 Log",
       tabAdvisor: "🧭 Advisor",
-      lblAdvTitle: "🧭 Spot Advisor (Step 2)",
-      lblAdvDesc: "Core logger and Supabase sync are active in Step 1. Once you confirm everything works smoothly on your phone, we will plug in the live Spot Advisor & scoring engine here in Step 2.",
       errTemp: "Please enter water temperature (°C).",
       savedOk: "Saved locally & syncing to Supabase...",
       copiedOk: "Summary copied to clipboard!",
@@ -523,8 +522,6 @@
       btnCsv: "⬇ CSV",
       tabLog: "📝 Kirjaus",
       tabAdvisor: "🧭 Opas",
-      lblAdvTitle: "🧭 Ottipaikkaopas (Vaihe 2)",
-      lblAdvDesc: "Peruskirjaus ja Supabase-synkronointi ovat käytössä vaiheessa 1. Kun olet testannut toimivuuden puhelimella, lisäämme pisteytys- ja suositusmoottorin tähän vaiheessa 2.",
       errTemp: "Syötä veden lämpötila (°C).",
       savedOk: "Tallennettu paikallisesti & synkronoidaan...",
       copiedOk: "Yhteenveto kopioitu leikepöydälle!",
@@ -550,6 +547,12 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function notifyAdvisor() {
+    if (window.FFAdvisor && typeof window.FFAdvisor.render === "function") {
+      window.FFAdvisor.render();
+    }
+  }
+
   function loadLogs() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -563,6 +566,7 @@
   function saveLogs(logs) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
     renderLogs();
+    notifyAdvisor();
   }
 
   function populateDropdowns() {
@@ -627,6 +631,7 @@
     populateDropdowns();
     updateRegimeBanner();
     renderLogs();
+    notifyAdvisor();
   }
 
   function updateRegimeBanner() {
@@ -679,6 +684,7 @@
       $("wxWind").textContent = currentWx.windSpeed != null ? `${currentWx.windSpeed} m/s ${currentWx.windCompass}` : "-- m/s";
       $("wxCloud").textContent = currentWx.cloud != null ? `${currentWx.cloud}%` : "--%";
       $("wxPress").textContent = currentWx.pressure != null ? `${Math.round(currentWx.pressure)} hPa` : "-- hPa";
+      notifyAdvisor();
     } catch (e) {
       // Offline safe
     }
@@ -914,15 +920,17 @@
     $("viewAdvisor").classList.toggle("active", !isLog);
     $("tabLog").classList.toggle("active", isLog);
     $("tabAdvisor").classList.toggle("active", !isLog);
+    if (!isLog) notifyAdvisor();
   }
 
-  // Expose lightweight bridge for cloud-sync.js and future advisor.js
+  // Expose lightweight bridge for cloud-sync.js and advisor.js
   window.FishingFriend = {
     SPOTS,
     getLogs: loadLogs,
     setLogs: saveLogs,
     getLang: () => currentLang,
     getWeather: () => currentWx,
+    getDistances: () => spotDistances,
     setSyncStatus: (msg) => { $("syncStatus").textContent = msg; }
   };
 
