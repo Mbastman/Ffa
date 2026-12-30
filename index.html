@@ -178,6 +178,16 @@
       <div id="entriesList"></div>
     </div>
 
+    <!-- BUILT-IN SUPABASE SYNC CARD -->
+    <div class="card" id="cloudSyncCard">
+      <h2 id="csTitle">☁️ FFA2027 Live Cloud Sync (Supabase)</h2>
+      <p id="csSub" style="font-size:12px; color:var(--muted); margin:0 0 10px 0;">Pre-configured for your team. Catches, spot checks, and deletions sync automatically across all phones.</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span id="csStatus" style="font-size:11px; color:var(--accent);">Ready</span>
+        <button type="button" class="btn-mini" id="csSyncBtn" onclick="syncWithSupabase(true)">🔄 Sync Now</button>
+      </div>
+    </div>
+
     <div class="hint" id="installHint">
       <strong>Install on Phone:</strong> Open in Safari (iOS) or Chrome (Android) → tap <strong>Share / Menu</strong> → <strong>Add to Home Screen</strong>. Works 100% offline.
     </div>
@@ -243,17 +253,20 @@
       btnSave: "+ Save Spot Log",
       btnCsv: "⬇ Export CSV",
       btnClear: "Clear",
+      csTitle: "☁️ FFA2027 Live Cloud Sync (Supabase)",
+      csSub: "Pre-configured for your team. Catches, spot checks, and deletions sync automatically across all phones.",
+      csSyncBtn: "🔄 Sync Now",
       installHint: "<strong>Install on Phone:</strong> Open in Safari (iOS) or Chrome (Android) → tap <strong>Share / Menu</strong> → <strong>Add to Home Screen</strong>. Works 100% offline.",
       countSingle: "1 log saved",
       countPlural: "{n} logs saved",
       emptyList: "No scouting logs yet. Record your first spot above.",
       noCatch: "No catch",
       delBtn: "Delete",
-      toastSaved: "Saved to device!",
+      toastSaved: "Saved!",
       toastTempReq: "Enter surface water temperature (°C) first.",
       toastNoCsv: "No logs to export.",
       toastWxOk: "Weather updated!",
-      confirmClear: "Delete ALL saved logs on this phone? Export CSV first!",
+      confirmClear: "Delete ALL saved logs? Export CSV first!",
       gpsLocating: "Getting GPS fix...",
       gpsUnsupported: "GPS not supported on this device.",
       gpsError: "GPS unavailable — select spot manually.",
@@ -286,13 +299,16 @@
       btnSave: "+ Tallenna kirjaus",
       btnCsv: "⬇ Vie CSV",
       btnClear: "Tyhjennä",
+      csTitle: "☁️ FFA2027 Pilvisynkronointi (Supabase)",
+      csSub: "Valmiiksi yhdistetty tiimillesi. Saaliit, paikat ja poistot synkronoituvat automaattisesti kaikille puhelimille.",
+      csSyncBtn: "🔄 Synkronoi nyt",
       installHint: "<strong>Asenna puhelimeen:</strong> Avaa Safarissa (iOS) tai Chromessa (Android) → napauta <strong>Jaa / Valikko</strong> → <strong>Lisää kotivalikkoon</strong>. Toimii 100 % ilman verkkoa.",
       countSingle: "1 kirjaus tallennettu",
       countPlural: "{n} kirjausta tallennettu",
       emptyList: "Ei vielä kirjauksia. Tallenna ensimmäinen paikka yllä.",
       noCatch: "Ei saalista",
       delBtn: "Poista",
-      toastSaved: "Tallennettu puhelimeen!",
+      toastSaved: "Tallennettu!",
       toastTempReq: "Syötä ensin pintaveden lämpötila (°C).",
       toastNoCsv: "Ei vietäviä kirjauksia.",
       toastWxOk: "Säätiedot päivitetty!",
@@ -313,10 +329,18 @@
   const REGIME_KEY = "hk_open_2027_regime";
 
   let currentLang = localStorage.getItem(LANG_KEY) || "en";
+  if (!I18N[currentLang]) currentLang = "en";
   let lastGpsFix = null;
   let liveWeather = null;
 
   try { liveWeather = JSON.parse(localStorage.getItem(WX_KEY) || "null"); } catch (e) {}
+
+  function getEntries() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
 
   window.HK27 = {
     SPOTS,
@@ -329,11 +353,6 @@
     renderAdvisor: () => { if (typeof window.renderAdvisorModule === "function") window.renderAdvisorModule(); }
   };
 
-  function getEntries() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
-    catch (e) { return []; }
-  }
-
   function degToCompass(deg) {
     const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     return dirs[Math.round(deg / 45) % 8];
@@ -341,6 +360,7 @@
 
   function showToast(msg) {
     const t = document.getElementById("toast");
+    if (!t) return;
     t.textContent = msg;
     t.classList.add("show");
     setTimeout(() => t.classList.remove("show"), 2200);
@@ -348,19 +368,24 @@
 
   function populateDropdowns() {
     const spotSel = document.getElementById("spot");
-    const prevSpot = spotSel.value || "1";
-    spotSel.innerHTML = SPOTS.map(s => `<option value="${s.id}">${s[currentLang]}</option>`).join("");
-    spotSel.value = prevSpot;
+    if (spotSel) {
+      const prevSpot = spotSel.value || "1";
+      spotSel.innerHTML = SPOTS.map(s => `<option value="${s.id}">${s[currentLang] || s.en}</option>`).join("");
+      spotSel.value = SPOTS.some(s => s.id === prevSpot) ? prevSpot : "1";
+    }
 
     const clarSel = document.getElementById("clarity");
-    const prevClar = clarSel.value || "Clear";
-    clarSel.innerHTML = CLARITY_OPTS.map(c => `<option value="${c.val}">${c[currentLang]}</option>`).join("");
-    clarSel.value = prevClar;
+    if (clarSel) {
+      const prevClar = clarSel.value || "Clear";
+      clarSel.innerHTML = CLARITY_OPTS.map(c => `<option value="${c.val}">${c[currentLang] || c.en}</option>`).join("");
+      clarSel.value = CLARITY_OPTS.some(c => c.val === prevClar) ? prevClar : "Clear";
+    }
   }
 
   function renderWeatherBanner() {
     const t = I18N[currentLang];
     const banner = document.getElementById("wxBanner");
+    if (!banner) return;
     if (!liveWeather) {
       banner.innerHTML = t.wxOffline;
       return;
@@ -375,7 +400,8 @@
 
   async function fetchWeather(manual = false) {
     const t = I18N[currentLang];
-    document.getElementById("wxBanner").innerHTML = t.wxLoading;
+    const banner = document.getElementById("wxBanner");
+    if (banner) banner.innerHTML = t.wxLoading;
     try {
       const url = "https://api.open-meteo.com/v1/forecast?latitude=60.342&longitude=21.9375&current=temperature_2m,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms";
       const res = await fetch(url);
@@ -401,12 +427,12 @@
   }
 
   function setLang(lang) {
-    currentLang = lang;
-    localStorage.setItem(LANG_KEY, lang);
-    document.getElementById("btnEn").classList.toggle("active", lang === "en");
-    document.getElementById("btnFi").classList.toggle("active", lang === "fi");
+    currentLang = I18N[lang] ? lang : "en";
+    localStorage.setItem(LANG_KEY, currentLang);
+    document.getElementById("btnEn").classList.toggle("active", currentLang === "en");
+    document.getElementById("btnFi").classList.toggle("active", currentLang === "fi");
 
-    const t = I18N[lang];
+    const t = I18N[currentLang];
     document.getElementById("hdrTitle").textContent = t.hdrTitle;
     document.getElementById("hdrSub").textContent = t.hdrSub;
     document.getElementById("tabLog").textContent = t.tabLog;
@@ -430,6 +456,9 @@
     document.getElementById("btnSave").textContent = t.btnSave;
     document.getElementById("btnCsv").textContent = t.btnCsv;
     document.getElementById("btnClear").textContent = t.btnClear;
+    document.getElementById("csTitle").textContent = t.csTitle;
+    document.getElementById("csSub").textContent = t.csSub;
+    document.getElementById("csSyncBtn").textContent = t.csSyncBtn;
     document.getElementById("installHint").innerHTML = t.installHint;
 
     populateDropdowns();
@@ -484,7 +513,7 @@
 
   function saveEntry() {
     const t = I18N[currentLang];
-    const waterTempVal = document.getElementById("waterTemp").value.trim();
+    const waterTempVal = document.getElementById("waterTemp").value.trim().replace(",", ".");
     if (!waterTempVal || isNaN(parseFloat(waterTempVal))) {
       showToast(t.toastTempReq);
       document.getElementById("waterTemp").focus();
@@ -527,23 +556,38 @@
     renderEntries();
     window.HK27.renderAdvisor();
     showToast(t.toastSaved);
+
+    if (typeof window.syncWithSupabase === "function") {
+      window.syncWithSupabase(false);
+    }
   }
 
   function deleteEntry(idx) {
     const entries = getEntries();
+    const target = entries[idx];
     entries.splice(idx, 1);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     renderEntries();
     window.HK27.renderAdvisor();
+
+    if (target && typeof window.queueSupabaseDelete === "function") {
+      window.queueSupabaseDelete([`${target.uid}_${target.timestamp}`]);
+    }
   }
 
   function clearAll() {
     const t = I18N[currentLang];
-    if (!getEntries().length) return;
+    const entries = getEntries();
+    if (!entries.length) return;
     if (confirm(t.confirmClear)) {
+      const keys = entries.map(e => `${e.uid}_${e.timestamp}`);
       localStorage.removeItem(STORAGE_KEY);
       renderEntries();
       window.HK27.renderAdvisor();
+
+      if (typeof window.queueSupabaseDelete === "function") {
+        window.queueSupabaseDelete(keys);
+      }
     }
   }
 
@@ -576,7 +620,7 @@
             <span class="entry-spot">${spotTitle}</span>
             <span class="entry-time">${timeStr}</span>
           </div>
-          <div class="entry-meta">🌡️ <strong>${e.waterTemp.toFixed(1)}°C</strong> &nbsp;|&nbsp; ${fishBadge} &nbsp;|&nbsp; ${clarText}${e.depth ? " @ " + e.depth : ""}</div>
+          <div class="entry-meta">🌡️ <strong>${Number(e.waterTemp).toFixed(1)}°C</strong> &nbsp;|&nbsp; ${fishBadge} &nbsp;|&nbsp; ${clarText}${e.depth ? " @ " + e.depth : ""}</div>
           ${wxLine}
           ${(e.lure || e.color) ? `<div class="entry-meta">🎣 ${[e.lure, e.color].filter(Boolean).join(" — ")}</div>` : ""}
           ${e.notes ? `<div class="entry-notes">"${e.notes}"</div>` : ""}
@@ -614,10 +658,11 @@
     URL.revokeObjectURL(url);
   }
 
+  // Initialize UI immediately so dropdowns & buttons always work even if external scripts fail
   setLang(currentLang);
   fetchWeather(false);
 </script>
-<script src="advisor.js?v=ffa2027"></script>
-<script src="cloud-sync.js?v=ffa2027"></script>
+<script src="advisor.js?v=ffa2027_2" defer></script>
+<script src="cloud-sync.js?v=ffa2027_2" defer></script>
 </body>
 </html>
