@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Fishing Friend — Kingluoto HK27</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
       --bg: #0f172a;
@@ -124,19 +125,39 @@
     }
     .spot-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: stretch;
       margin-bottom: 12px;
     }
     .spot-row select {
       margin-bottom: 0;
       flex: 1;
+      min-width: 0;
+    }
+    .quick-fish-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: -6px 0 12px 0;
+    }
+    .quick-fish-row button {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+      border-radius: 7px;
+      padding: 7px 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-fish-row button:active {
+      background: rgba(34, 197, 94, 0.32);
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       border: none;
       border-radius: 8px;
       padding: 11px 14px;
@@ -144,6 +165,7 @@
       font-weight: 700;
       cursor: pointer;
       transition: opacity 0.15s;
+      white-space: nowrap;
     }
     .btn:active { opacity: 0.8; }
     .btn-primary {
@@ -159,7 +181,7 @@
       border: 1px solid var(--border);
     }
     .btn-small {
-      padding: 7px 10px;
+      padding: 7px 9px;
       font-size: 0.78rem;
     }
     .btn-danger {
@@ -298,6 +320,30 @@
     }
     .view { display: none; }
     .view.active { display: block; }
+
+    /* Marine Map styling for Advisor tab */
+    #advisorMap {
+      width: 100%;
+      height: 350px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b1322;
+      z-index: 1;
+    }
+    .leaflet-popup-content-wrapper {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+    }
+    .leaflet-popup-tip {
+      background: #1e293b;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
@@ -333,8 +379,8 @@
       <div class="spot-row">
         <select id="spotSelect"></select>
         <button type="button" id="btnGps" class="btn btn-secondary btn-small">📍 GPS</button>
+        <button type="button" id="btnCopyPin" class="btn btn-secondary btn-small">📋 Pin</button>
       </div>
-      <div id="gpsStatus" class="status-line" style="margin-top:-6px;margin-bottom:10px;"></div>
 
       <div id="customSpotWrap" style="display:none;">
         <label for="customSpotName" id="lblCustomSpot">Custom Spot Name</label>
@@ -350,6 +396,13 @@
           <label for="fishLen" id="lblFishLen">Pike Length (cm)</label>
           <input type="number" id="fishLen" step="1" inputmode="numeric" placeholder="0 = none" />
         </div>
+      </div>
+
+      <div class="quick-fish-row" id="quickFishRow">
+        <button type="button" data-quick-cm="70">⚡ 70 cm</button>
+        <button type="button" data-quick-cm="80">⚡ 80 cm</button>
+        <button type="button" data-quick-cm="90">⚡ 90 cm</button>
+        <button type="button" data-quick-cm="100">⚡ 100 cm</button>
       </div>
 
       <div id="regimeBanner" class="regime-badge"></div>
@@ -410,7 +463,7 @@
     <div id="advisorContainer" class="card">
       <div class="card-title"><span id="lblAdvTitle">🧭 Spot Advisor</span></div>
       <p id="lblAdvDesc" style="color:var(--muted);font-size:0.9rem;margin:0;">
-        Loading Spot Advisor...
+        Loading Marine Map & Advisor...
       </p>
     </div>
   </section>
@@ -421,8 +474,9 @@
   <button type="button" id="tabAdvisor">🧭 Advisor</button>
 </nav>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="cloud-sync.js?v=1"></script>
-<script src="advisor.js?v=2a"></script>
+<script src="advisor.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -466,6 +520,7 @@
       lblWxPress: "Press",
       lblSpot: "Waypoint / Spot",
       btnGps: "📍 GPS",
+      btnCopyPin: "📋 Pin",
       lblCustomSpot: "Custom Spot Name",
       lblWaterTemp: "Water Temp (°C) *",
       lblFishLen: "Pike Length (cm)",
@@ -484,11 +539,13 @@
       tabAdvisor: "🧭 Advisor",
       errTemp: "Please enter water temperature (°C).",
       savedOk: "Saved locally & syncing to Supabase...",
+      quickSavedOk: "⚡ Quick-logged {cm} cm pike & syncing...",
       copiedOk: "Summary copied to clipboard!",
+      pinCopiedOk: "📍 Spot link copied to clipboard!",
       noLogs: "No entries logged yet.",
       deleteBtn: "Delete",
       confirmDel: "Delete this entry locally and from Supabase?",
-      gpsSearching: "Locating GPS...",
+      gpsLockedOk: "📍 Nearest spot locked via GPS.",
       gpsUnsupported: "GPS not supported on this browser.",
       gpsError: "GPS unavailable (allow Location permission).",
       coldMsg: "❄️ Cold Regime (<11.5°C): Pike hold in warm, shallow dark-bottom bays (Zone A & inner B).",
@@ -506,6 +563,7 @@
       lblWxPress: "Paine",
       lblSpot: "Kohde / Ottipaikka",
       btnGps: "📍 GPS",
+      btnCopyPin: "📋 Pin",
       lblCustomSpot: "Oman paikan nimi",
       lblWaterTemp: "Vedenlämpö (°C) *",
       lblFishLen: "Hauen pituus (cm)",
@@ -524,11 +582,13 @@
       tabAdvisor: "🧭 Opas",
       errTemp: "Syötä veden lämpötila (°C).",
       savedOk: "Tallennettu paikallisesti & synkronoidaan...",
+      quickSavedOk: "⚡ Pikakirjattu {cm} cm hauki & synkronoidaan...",
       copiedOk: "Yhteenveto kopioitu leikepöydälle!",
+      pinCopiedOk: "📍 Paikkalinkki kopioitu leikepöydälle!",
       noLogs: "Ei vielä kirjauksia.",
       deleteBtn: "Poista",
       confirmDel: "Poistetaanko kirjaus laitteelta ja Supabasesta?",
-      gpsSearching: "Haetaan GPS-sijaintia...",
+      gpsLockedOk: "📍 Lähin paikka valittu GPS:llä.",
       gpsUnsupported: "Selain ei tue GPS-paikannusta.",
       gpsError: "GPS ei saatavilla (salli sijaintilupa).",
       coldMsg: "❄️ Kylmä vesi (<11,5°C): Hauet pysyvät matalissa, tummapohjaisissa lahdissa (Alue A & sisä-B).",
@@ -539,6 +599,7 @@
 
   const STORAGE_KEY = "ff_kingluoto_logs_v1";
   const LANG_KEY = "ff_kingluoto_lang_v1";
+  const DEFAULTS_KEY = "ff_kingluoto_defaults_v1";
 
   let currentLang = localStorage.getItem(LANG_KEY) || "en";
   let currentWx = null;
@@ -567,6 +628,45 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
     renderLogs();
     notifyAdvisor();
+  }
+
+  function saveFormDefaults(data) {
+    try {
+      localStorage.setItem(DEFAULTS_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  function applyFormDefaults() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(DEFAULTS_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (e) {}
+
+    if (!saved) {
+      const logs = loadLogs();
+      if (logs.length > 0) {
+        const latest = logs[0];
+        const matchedClar = CLARITY.find((c) => c.en === latest.clarityEn || c.fi === latest.clarityFi);
+        saved = {
+          waterTemp: latest.waterTemp ?? "",
+          clarityId: matchedClar ? matchedClar.id : "clear",
+          depth: latest.depth || "",
+          lure: latest.lure || "",
+          color: latest.color || ""
+        };
+      }
+    }
+
+    if (!saved) return;
+    if (saved.waterTemp !== "" && saved.waterTemp != null) $("waterTemp").value = saved.waterTemp;
+    if (saved.clarityId && [...$("claritySelect").options].some((o) => o.value === saved.clarityId)) {
+      $("claritySelect").value = saved.clarityId;
+    }
+    if (saved.depth) $("depthInput").value = saved.depth;
+    if (saved.lure) $("lureInput").value = saved.lure;
+    if (saved.color) $("colorInput").value = saved.color;
+    updateRegimeBanner();
   }
 
   function populateDropdowns() {
@@ -704,10 +804,9 @@
   function detectGps(silent) {
     const dict = I18N[currentLang];
     if (!navigator.geolocation) {
-      if (!silent) $("gpsStatus").textContent = dict.gpsUnsupported;
+      if (!silent) $("saveStatus").textContent = dict.gpsUnsupported;
       return;
     }
-    if (!silent) $("gpsStatus").textContent = dict.gpsSearching;
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -734,18 +833,38 @@
         if (bestSpot && $("spotSelect").value !== "CUSTOM") {
           $("spotSelect").value = bestSpot.id;
         }
-        const nm = (bestDist / 1852).toFixed(2);
-        $("gpsStatus").textContent = `📍 ${lastGpsFix.lat}, ${lastGpsFix.lon} (±${lastGpsFix.acc}m) • ${bestSpot ? (currentLang === "fi" ? bestSpot.fi : bestSpot.en) : ""} (${nm} NM)`;
+        if (!silent) $("saveStatus").textContent = dict.gpsLockedOk;
         fetchWeather();
+        notifyAdvisor();
       },
       () => {
-        if (!silent) $("gpsStatus").textContent = dict.gpsError;
+        if (!silent) $("saveStatus").textContent = dict.gpsError;
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   }
 
-  async function handleSave() {
+  function copySpotPin() {
+    const spotId = $("spotSelect").value;
+    const spotObj = SPOTS.find((s) => s.id === spotId) || SPOTS[0];
+    const name = spotId === "CUSTOM"
+      ? ($("customSpotName").value.trim() || "Custom Spot")
+      : (currentLang === "fi" ? spotObj.fi : spotObj.en);
+
+    const coords = (spotId === "CUSTOM" && lastGpsFix)
+      ? lastGpsFix
+      : (spotObj.lat != null ? { lat: spotObj.lat, lon: spotObj.lon } : lastGpsFix);
+
+    const text = coords
+      ? `${name} — https://maps.google.com/?q=${coords.lat},${coords.lon}`
+      : name;
+
+    navigator.clipboard.writeText(text).then(() => {
+      $("saveStatus").textContent = I18N[currentLang].pinCopiedOk;
+    });
+  }
+
+  async function handleSave(quickCm) {
     const dict = I18N[currentLang];
     const tempVal = parseFloat($("waterTemp").value);
     if (isNaN(tempVal)) {
@@ -768,7 +887,14 @@
     const clarId = $("claritySelect").value;
     const clarObj = CLARITY.find((c) => c.id === clarId) || CLARITY[0];
 
-    const fishLen = parseInt($("fishLen").value, 10) || 0;
+    const fishLen = typeof quickCm === "number" && quickCm > 0
+      ? quickCm
+      : (parseInt($("fishLen").value, 10) || 0);
+
+    const depthVal = $("depthInput").value.trim();
+    const lureVal = $("lureInput").value.trim();
+    const colorVal = $("colorInput").value.trim();
+
     const now = new Date();
     const uid = now.getTime();
     const entryKey = `${uid}_${Math.random().toString(36).slice(2, 8)}`;
@@ -786,12 +912,20 @@
       fishLen,
       clarityEn: clarObj.en,
       clarityFi: clarObj.fi,
-      depth: $("depthInput").value.trim(),
-      lure: $("lureInput").value.trim(),
-      color: $("colorInput").value.trim(),
+      depth: depthVal,
+      lure: lureVal,
+      color: colorVal,
       notes: $("notesInput").value.trim(),
       weather: currentWx || null
     };
+
+    saveFormDefaults({
+      waterTemp: tempVal,
+      clarityId: clarId,
+      depth: depthVal,
+      lure: lureVal,
+      color: colorVal
+    });
 
     const logs = loadLogs();
     logs.unshift(entry);
@@ -799,7 +933,9 @@
 
     $("fishLen").value = "";
     $("notesInput").value = "";
-    $("saveStatus").textContent = dict.savedOk;
+    $("saveStatus").textContent = (typeof quickCm === "number" && quickCm > 0)
+      ? dict.quickSavedOk.replace("{cm}", quickCm)
+      : dict.savedOk;
 
     if (window.FFCloud && typeof window.FFCloud.syncNow === "function") {
       window.FFCloud.syncNow();
@@ -920,7 +1056,12 @@
     $("viewAdvisor").classList.toggle("active", !isLog);
     $("tabLog").classList.toggle("active", isLog);
     $("tabAdvisor").classList.toggle("active", !isLog);
-    if (!isLog) notifyAdvisor();
+    if (!isLog) {
+      notifyAdvisor();
+      if (window.FFAdvisor && typeof window.FFAdvisor.invalidateMap === "function") {
+        setTimeout(() => window.FFAdvisor.invalidateMap(), 60);
+      }
+    }
   }
 
   // Expose lightweight bridge for cloud-sync.js and advisor.js
@@ -931,6 +1072,8 @@
     getLang: () => currentLang,
     getWeather: () => currentWx,
     getDistances: () => spotDistances,
+    getGpsFix: () => lastGpsFix,
+    refreshGps: () => detectGps(false),
     setSyncStatus: (msg) => { $("syncStatus").textContent = msg; }
   };
 
@@ -941,7 +1084,8 @@
   $("waterTemp").addEventListener("input", updateRegimeBanner);
   $("btnRefreshWx").addEventListener("click", fetchWeather);
   $("btnGps").addEventListener("click", () => detectGps(false));
-  $("btnSave").addEventListener("click", handleSave);
+  $("btnCopyPin").addEventListener("click", copySpotPin);
+  $("btnSave").addEventListener("click", () => handleSave(null));
   $("btnCopy").addEventListener("click", copySummary);
   $("btnCsv").addEventListener("click", downloadCsv);
   $("tabLog").addEventListener("click", () => switchTab("log"));
@@ -952,8 +1096,16 @@
     }
   });
 
+  $("quickFishRow").querySelectorAll("[data-quick-cm]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cm = parseInt(btn.getAttribute("data-quick-cm"), 10);
+      if (cm > 0) handleSave(cm);
+    });
+  });
+
   // Boot immediately
   applyLanguage(currentLang);
+  applyFormDefaults();
   fetchWeather();
   detectGps(true);
   if (window.FFCloud && typeof window.FFCloud.syncNow === "function") {
