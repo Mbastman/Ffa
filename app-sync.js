@@ -1,44 +1,19 @@
 (function () {
   "use strict";
 
-  const DEFAULT_SB_URL = "https://yqjffpugztnigrjsxsut.supabase.co";
-  const DEFAULT_SB_KEY = "sb_publishable_2ibaFvPcL-J3X8wquPDLeA_AwQI45VA";
-  const CFG_URL_KEY = "ff_prod_sb_url_v3";
-  const CFG_ANON_KEY = "ff_prod_sb_key_v3";
+  const SB_URL = "https://yqjffpugztnigrjsxsut.supabase.co";
+  const SB_KEY = "sb_publishable_2ibaFvPcL-J3X8wquPDLeA_AwQI45VA";
   const GROUP_ID = "FFA2027";
   const CACHE_KEY = "ff_prod_sync_online_v3";
 
   let isOnline = localStorage.getItem(CACHE_KEY) === "1";
 
-  function getCreds() {
-    const url = (localStorage.getItem(CFG_URL_KEY) || DEFAULT_SB_URL).trim().replace(/\/+$/, "");
-    const key = (localStorage.getItem(CFG_ANON_KEY) || DEFAULT_SB_KEY).trim();
-    return { url, key };
-  }
-
-  function hasValidKey(key) {
-    return typeof key === "string" && key.length > 20 && (key.startsWith("sb_publishable_") || key.startsWith("eyJ"));
-  }
-
-  function authHeaders(key, extra) {
-    const h = { "apikey": key };
-    if (key.startsWith("eyJ")) {
-      h["Authorization"] = "Bearer " + key;
+  function authHeaders(extra) {
+    const h = { "apikey": SB_KEY };
+    if (SB_KEY.startsWith("eyJ")) {
+      h["Authorization"] = "Bearer " + SB_KEY;
     }
     return Object.assign(h, extra || {});
-  }
-
-  function promptCloudConfig() {
-    const cur = getCreds();
-    const newUrl = prompt("Supabase Project URL:", cur.url);
-    if (newUrl === null) return false;
-    const newKey = prompt("Supabase Publishable / Anon Key:", cur.key);
-    if (newKey === null) return false;
-    if (newUrl.trim()) localStorage.setItem(CFG_URL_KEY, newUrl.trim());
-    else localStorage.removeItem(CFG_URL_KEY);
-    if (newKey.trim()) localStorage.setItem(CFG_ANON_KEY, newKey.trim());
-    else localStorage.removeItem(CFG_ANON_KEY);
-    return true;
   }
 
   function setSyncState(state, detail) {
@@ -57,7 +32,7 @@
       isOnline = false;
       localStorage.setItem(CACHE_KEY, "0");
       btn.classList.add("sync-off");
-      btn.title = detail || "Sync Offline — tap to retry or configure";
+      btn.title = detail || "Sync Offline — tap to retry";
     }
   }
 
@@ -65,7 +40,7 @@
     const el = document.getElementById("saveStatus");
     if (!el) return;
     el.textContent = msg;
-    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 5000);
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
   }
 
   function buildPayload(logs) {
@@ -94,12 +69,11 @@
 
   async function upsertRows(logs) {
     if (!Array.isArray(logs) || !logs.length) return { ok: true };
-    const { url, key } = getCreds();
     const payload = buildPayload(logs);
 
-    let res = await fetch(`${url}/rest/v1/fishing_logs?on_conflict=entry_key`, {
+    let res = await fetch(`${SB_URL}/rest/v1/fishing_logs?on_conflict=entry_key`, {
       method: "POST",
-      headers: authHeaders(key, {
+      headers: authHeaders({
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal"
       }),
@@ -107,8 +81,8 @@
     });
     if (res.ok) return { ok: true };
 
-    const existingRes = await fetch(`${url}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=entry_key`, {
-      headers: authHeaders(key)
+    const existingRes = await fetch(`${SB_URL}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=entry_key`, {
+      headers: authHeaders()
     });
     if (!existingRes.ok) {
       const txt = await existingRes.text().catch(() => "");
@@ -119,9 +93,9 @@
     const freshOnly = payload.filter((p) => !existingSet.has(p.entry_key));
     if (!freshOnly.length) return { ok: true };
 
-    const insRes = await fetch(`${url}/rest/v1/fishing_logs`, {
+    const insRes = await fetch(`${SB_URL}/rest/v1/fishing_logs`, {
       method: "POST",
-      headers: authHeaders(key, {
+      headers: authHeaders({
         "Content-Type": "application/json",
         "Prefer": "return=minimal"
       }),
@@ -136,20 +110,13 @@
 
   async function pullAndMerge(manualClick) {
     if (!window.FFProd) return;
-    const { url, key } = getCreds();
-    if (!hasValidKey(key)) {
-      setSyncState("off", "Missing Supabase key — tap Sync to paste");
-      if (manualClick && promptCloudConfig()) pullAndMerge(true);
-      return;
-    }
-
     setSyncState("busy", "Syncing...");
     try {
-      const endpoint = `${url}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=*`;
+      const endpoint = `${SB_URL}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=*`;
       const res = await fetch(endpoint, {
         method: "GET",
         cache: "no-store",
-        headers: authHeaders(key)
+        headers: authHeaders()
       });
       if (!res.ok) {
         const errTxt = await res.text().catch(() => "");
@@ -198,21 +165,14 @@
         if (manualClick) showToast(`⚠️ ${pushRes.err || "Push failed"}`);
       }
     } catch (e) {
-      const msg = (e && e.message) ? e.message : "Network/DNS error";
+      const msg = (e && e.message) ? e.message : "Network error";
       setSyncState("off", msg);
-      if (manualClick) {
-        showToast(`⚠️ Sync: ${msg}`);
-        if (/401|403|invalid|jwt|key/i.test(msg)) {
-          if (promptCloudConfig()) pullAndMerge(true);
-        }
-      }
+      if (manualClick) showToast(`⚠️ Sync: ${msg}`);
     }
   }
 
   async function pushAll(logs) {
     if (!Array.isArray(logs) || !logs.length) return;
-    const { key } = getCreds();
-    if (!hasValidKey(key)) return;
     setSyncState("busy", "Pushing...");
     try {
       const res = await upsertRows(logs);
@@ -224,12 +184,10 @@
 
   async function deleteEntry(entryKey) {
     if (!entryKey) return;
-    const { url, key } = getCreds();
-    if (!hasValidKey(key)) return;
     try {
-      const res = await fetch(`${url}/rest/v1/fishing_logs?entry_key=eq.${encodeURIComponent(entryKey)}&group_id=eq.${encodeURIComponent(GROUP_ID)}`, {
+      const res = await fetch(`${SB_URL}/rest/v1/fishing_logs?entry_key=eq.${encodeURIComponent(entryKey)}&group_id=eq.${encodeURIComponent(GROUP_ID)}`, {
         method: "DELETE",
-        headers: authHeaders(key)
+        headers: authHeaders()
       });
       setSyncState(res.ok ? "on" : "off");
     } catch (e) {
@@ -240,23 +198,7 @@
   const syncBtn = document.getElementById("btnSyncNow");
   if (syncBtn) {
     setSyncState(isOnline ? "on" : "off");
-    let pressTimer = null;
-    syncBtn.addEventListener("pointerdown", () => {
-      pressTimer = setTimeout(() => {
-        pressTimer = null;
-        if (promptCloudConfig()) pullAndMerge(true);
-      }, 650);
-    });
-    syncBtn.addEventListener("pointerup", () => {
-      if (pressTimer) {
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        pullAndMerge(true);
-      }
-    });
-    syncBtn.addEventListener("pointerleave", () => {
-      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-    });
+    syncBtn.addEventListener("click", () => pullAndMerge(true));
   }
 
   window.addEventListener("online", () => pullAndMerge(false));
