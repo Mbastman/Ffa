@@ -1,13 +1,45 @@
 (function () {
   "use strict";
 
-  const SB_URL = "https://dajfmdbfkthbexyivcbl.supabase.co";
-  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRhamZtZGJma3RoYmV4eWl2Y2JsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNzQ5MTMsImV4cCI6MjA5MTk1MDkxM30.t_Z9n89sU0g3G_z_R1X2X7p3Y_B8k6G3M2_P5K4H8N4";
+  const DEFAULT_SB_URL = "https://yqjffpugztnigrjsxsut.supabase.co";
+  const DEFAULT_SB_KEY = "sb_publishable_2ibaFvPcL-J3X8wquPDLeA_AwQI45VA";
+  const CFG_URL_KEY = "ff_prod_sb_url_v3";
+  const CFG_ANON_KEY = "ff_prod_sb_key_v3";
   const GROUP_ID = "FFA2027";
-  const CACHE_KEY = "ff_prod_sync_online_v2";
+  const CACHE_KEY = "ff_prod_sync_online_v3";
 
   let isOnline = localStorage.getItem(CACHE_KEY) === "1";
-  let lastErrorMsg = "";
+
+  function getCreds() {
+    const url = (localStorage.getItem(CFG_URL_KEY) || DEFAULT_SB_URL).trim().replace(/\/+$/, "");
+    const key = (localStorage.getItem(CFG_ANON_KEY) || DEFAULT_SB_KEY).trim();
+    return { url, key };
+  }
+
+  function hasValidKey(key) {
+    return typeof key === "string" && key.length > 20 && (key.startsWith("sb_publishable_") || key.startsWith("eyJ"));
+  }
+
+  function authHeaders(key, extra) {
+    const h = { "apikey": key };
+    if (key.startsWith("eyJ")) {
+      h["Authorization"] = "Bearer " + key;
+    }
+    return Object.assign(h, extra || {});
+  }
+
+  function promptCloudConfig() {
+    const cur = getCreds();
+    const newUrl = prompt("Supabase Project URL:", cur.url);
+    if (newUrl === null) return false;
+    const newKey = prompt("Supabase Publishable / Anon Key:", cur.key);
+    if (newKey === null) return false;
+    if (newUrl.trim()) localStorage.setItem(CFG_URL_KEY, newUrl.trim());
+    else localStorage.removeItem(CFG_URL_KEY);
+    if (newKey.trim()) localStorage.setItem(CFG_ANON_KEY, newKey.trim());
+    else localStorage.removeItem(CFG_ANON_KEY);
+    return true;
+  }
 
   function setSyncState(state, detail) {
     const btn = document.getElementById("btnSyncNow");
@@ -15,7 +47,6 @@
     btn.classList.remove("sync-on", "sync-off", "sync-busy");
     if (state === "on") {
       isOnline = true;
-      lastErrorMsg = "";
       localStorage.setItem(CACHE_KEY, "1");
       btn.classList.add("sync-on");
       btn.title = detail || "Cloud Sync Online — tap to sync now";
@@ -24,10 +55,9 @@
       btn.title = detail || "Syncing...";
     } else {
       isOnline = false;
-      lastErrorMsg = detail || "Sync offline";
       localStorage.setItem(CACHE_KEY, "0");
       btn.classList.add("sync-off");
-      btn.title = lastErrorMsg;
+      btn.title = detail || "Sync Offline — tap to retry or configure";
     }
   }
 
@@ -35,15 +65,7 @@
     const el = document.getElementById("saveStatus");
     if (!el) return;
     el.textContent = msg;
-    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 4000);
-  }
-
-  function readHeaders() {
-    return {
-      "apikey": SB_KEY,
-      "Authorization": "Bearer " + SB_KEY,
-      "Accept": "application/json"
-    };
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 5000);
   }
 
   function buildPayload(logs) {
@@ -72,60 +94,66 @@
 
   async function upsertRows(logs) {
     if (!Array.isArray(logs) || !logs.length) return { ok: true };
+    const { url, key } = getCreds();
     const payload = buildPayload(logs);
 
-    // 1. Try upsert with on_conflict=entry_key
-    let res = await fetch(`${SB_URL}/rest/v1/fishing_logs?on_conflict=entry_key`, {
+    let res = await fetch(`${url}/rest/v1/fishing_logs?on_conflict=entry_key`, {
       method: "POST",
-      headers: {
-        "apikey": SB_KEY,
-        "Authorization": "Bearer " + SB_KEY,
+      headers: authHeaders(key, {
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal"
-      },
+      }),
       body: JSON.stringify(payload)
     });
     if (res.ok) return { ok: true };
 
-    // 2. Fallback: fetch existing entry_keys and plain POST only new rows
-    const existingRes = await fetch(`${SB_URL}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=entry_key`, {
-      headers: readHeaders()
+    const existingRes = await fetch(`${url}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=entry_key`, {
+      headers: authHeaders(key)
     });
     if (!existingRes.ok) {
       const txt = await existingRes.text().catch(() => "");
-      return { ok: false, err: `Read HTTP ${existingRes.status}: ${txt.slice(0, 80)}` };
+      return { ok: false, err: `Read HTTP ${existingRes.status}: ${txt.slice(0, 70)}` };
     }
     const existingRows = await existingRes.json();
     const existingSet = new Set(existingRows.map((r) => String(r.entry_key)));
     const freshOnly = payload.filter((p) => !existingSet.has(p.entry_key));
     if (!freshOnly.length) return { ok: true };
 
-    const insRes = await fetch(`${SB_URL}/rest/v1/fishing_logs`, {
+    const insRes = await fetch(`${url}/rest/v1/fishing_logs`, {
       method: "POST",
-      headers: {
-        "apikey": SB_KEY,
-        "Authorization": "Bearer " + SB_KEY,
+      headers: authHeaders(key, {
         "Content-Type": "application/json",
         "Prefer": "return=minimal"
-      },
+      }),
       body: JSON.stringify(freshOnly)
     });
     if (!insRes.ok) {
       const txt = await insRes.text().catch(() => "");
-      return { ok: false, err: `Insert HTTP ${insRes.status}: ${txt.slice(0, 80)}` };
+      return { ok: false, err: `Insert HTTP ${insRes.status}: ${txt.slice(0, 70)}` };
     }
     return { ok: true };
   }
 
   async function pullAndMerge(manualClick) {
     if (!window.FFProd) return;
+    const { url, key } = getCreds();
+    if (!hasValidKey(key)) {
+      setSyncState("off", "Missing Supabase key — tap Sync to paste");
+      if (manualClick && promptCloudConfig()) pullAndMerge(true);
+      return;
+    }
+
     setSyncState("busy", "Syncing...");
     try {
-      const url = `${SB_URL}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=*`;
-      const res = await fetch(url, { headers: readHeaders() });
+      const endpoint = `${url}/rest/v1/fishing_logs?group_id=eq.${encodeURIComponent(GROUP_ID)}&select=*`;
+      const res = await fetch(endpoint, {
+        method: "GET",
+        cache: "no-store",
+        headers: authHeaders(key)
+      });
       if (!res.ok) {
         const errTxt = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 80)}`);
+        throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 70)}`);
       }
       const rows = await res.json();
       const map = new Map();
@@ -170,14 +198,21 @@
         if (manualClick) showToast(`⚠️ ${pushRes.err || "Push failed"}`);
       }
     } catch (e) {
-      const msg = e && e.message ? e.message : "Network/CORS error";
+      const msg = (e && e.message) ? e.message : "Network/DNS error";
       setSyncState("off", msg);
-      if (manualClick) showToast(`⚠️ Sync: ${msg}`);
+      if (manualClick) {
+        showToast(`⚠️ Sync: ${msg}`);
+        if (/401|403|invalid|jwt|key/i.test(msg)) {
+          if (promptCloudConfig()) pullAndMerge(true);
+        }
+      }
     }
   }
 
   async function pushAll(logs) {
     if (!Array.isArray(logs) || !logs.length) return;
+    const { key } = getCreds();
+    if (!hasValidKey(key)) return;
     setSyncState("busy", "Pushing...");
     try {
       const res = await upsertRows(logs);
@@ -189,10 +224,12 @@
 
   async function deleteEntry(entryKey) {
     if (!entryKey) return;
+    const { url, key } = getCreds();
+    if (!hasValidKey(key)) return;
     try {
-      const res = await fetch(`${SB_URL}/rest/v1/fishing_logs?entry_key=eq.${encodeURIComponent(entryKey)}&group_id=eq.${encodeURIComponent(GROUP_ID)}`, {
+      const res = await fetch(`${url}/rest/v1/fishing_logs?entry_key=eq.${encodeURIComponent(entryKey)}&group_id=eq.${encodeURIComponent(GROUP_ID)}`, {
         method: "DELETE",
-        headers: readHeaders()
+        headers: authHeaders(key)
       });
       setSyncState(res.ok ? "on" : "off");
     } catch (e) {
@@ -203,7 +240,23 @@
   const syncBtn = document.getElementById("btnSyncNow");
   if (syncBtn) {
     setSyncState(isOnline ? "on" : "off");
-    syncBtn.addEventListener("click", () => pullAndMerge(true));
+    let pressTimer = null;
+    syncBtn.addEventListener("pointerdown", () => {
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        if (promptCloudConfig()) pullAndMerge(true);
+      }, 650);
+    });
+    syncBtn.addEventListener("pointerup", () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        pullAndMerge(true);
+      }
+    });
+    syncBtn.addEventListener("pointerleave", () => {
+      if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    });
   }
 
   window.addEventListener("online", () => pullAndMerge(false));
